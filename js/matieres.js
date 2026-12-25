@@ -2,9 +2,11 @@
 import * as T from 'three';
 import {BRUIT} from './physique.js';
 const MEAN={platre:.86,beton:.8,bois:.8,parquet:.78,scene:.72,moquette:.72,tissu:.84,pelouse:.8,sol:.8},cache=new Map();let onLoad=()=>{};
+/* Sur téléphone, 512 points suffisent et prennent deux fois moins de mémoire */
+const TEL=matchMedia('(pointer:coarse)').matches,reduit=im=>{const c=document.createElement('canvas');c.width=512;c.height=Math.round(im.height*512/im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c};
 export const texReady=f=>onLoad=f;
 const dot=c=>{const e=document.createElement('canvas');e.width=e.height=2;const g=e.getContext('2d');g.fillStyle=c;g.fillRect(0,0,2,2);return e};
-export function image(url,{srgb=true,flip=true,wrap=true,fill='#c8c8c8'}={}){const k=url+srgb+flip;if(cache.has(k))return cache.get(k);const t=new T.Texture(dot(fill));if(wrap)t.wrapS=t.wrapT=T.RepeatWrapping;if(srgb)t.colorSpace=T.SRGBColorSpace;t.flipY=flip;t.anisotropy=8;t.needsUpdate=true;cache.set(k,t);const im=new Image();im.decoding='async';im.onload=()=>{t.dispose();t.image=im;t.needsUpdate=true;onLoad()};im.src=url;return t}
+export function image(url,{srgb=true,flip=true,wrap=true,fill='#c8c8c8'}={}){const k=url+srgb+flip;if(cache.has(k))return cache.get(k);const t=new T.Texture(dot(fill));if(wrap)t.wrapS=t.wrapT=T.RepeatWrapping;if(srgb)t.colorSpace=T.SRGBColorSpace;t.flipY=flip;t.anisotropy=8;t.needsUpdate=true;cache.set(k,t);const im=new Image();im.decoding='async';im.onload=()=>{t.dispose();t.image=TEL&&im.width>512?reduit(im):im;t.needsUpdate=true;onLoad()};im.src=url;return t}
 export const tex=n=>image(`tex/${n}.jpg`,{fill:'#'+new T.Color(MEAN[n],MEAN[n],MEAN[n]).convertLinearToSRGB().convertSRGBToLinear().getHexString()}),nor=n=>image(`tex/${n}_n.jpg`,{srgb:false,fill:'#8080ff'});
 export const gain=n=>1/Math.pow(MEAN[n],2.2);
 /* Matière posée à l'échelle réelle : s = taille du motif en mètres, k = relief, turn = fil du bois couché */

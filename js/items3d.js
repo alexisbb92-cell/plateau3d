@@ -11,8 +11,10 @@ import {elements} from './acoustics.js';
 const rad=Math.PI/180,std=o=>new T.MeshStandardMaterial({roughness:.6,...o});
 export const MT={spk:std({color:'#26272a',roughness:.75}),grill:std({color:'#0f1012',roughness:.95,metalness:.3}),alu:std({color:'#c3c7cc',metalness:.85,roughness:.35}),blk:std({color:'#1b1c1f',roughness:.5}),mot:std({color:'#2a2b2e',roughness:.45,metalness:.3}),yel:std({color:'#d8a21a',roughness:.5}),srv:std({color:'#0d2a18',emissive:'#2bff8a',emissiveIntensity:1.4}),chain:std({color:'#8c9197',metalness:.8,roughness:.4}),steel:std({color:'#55595f',metalness:.7,roughness:.45})};
 for(const[k,p,h,u]of[['spk',.0032,.0005,.2],['blk',.002,.0002,.3],['alu',.004,.00006,.35],['steel',.004,.00012,.4],['mot',.002,.0002,.3]])grain(MT[k],p,h,u);for(const k in MT)def(MT[k],{LISERE:'1.'});
-const box=(w,h,d,m,x=0,y=0,z=0)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;return o};
-const cyl=(r,l,m,x,y,z,ax,r2)=>{const o=new T.Mesh(new T.CylinderGeometry(r2??r,r,l,16),m);o.position.set(x,y,z);if(ax==='x')o.rotation.z=Math.PI/2;if(ax==='z')o.rotation.x=Math.PI/2;o.castShadow=true;return o};
+/* Une seule forme en mémoire pour des pièces de mêmes dimensions */
+const FO=new Map(),forme=(k,f)=>{let g=FO.get(k);if(!g){FO.set(k,g=f());g.addEventListener('dispose',()=>FO.delete(k))}return g};
+const box=(w,h,d,m,x=0,y=0,z=0)=>{const o=new T.Mesh(forme('b'+[w,h,d].map(v=>v.toFixed(4)),()=>new T.BoxGeometry(w,h,d)),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;return o};
+const cyl=(r,l,m,x,y,z,ax,r2)=>{const o=new T.Mesh(forme('c'+[r2??r,r,l].map(v=>v.toFixed(4)),()=>new T.CylinderGeometry(r2??r,r,l,16)),m);o.position.set(x,y,z);if(ax==='x')o.rotation.z=Math.PI/2;if(ax==='z')o.rotation.x=Math.PI/2;o.castShadow=true;return o};
 const stick=(a,b,r)=>{const d=new T.Vector3().subVectors(b,a),g=new T.CylinderGeometry(r,r,d.length(),6);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.clone().normalize()));const c=a.clone().add(b).multiplyScalar(.5);g.translate(c.x,c.y,c.z);return g};
 /* ---------- Ponts : une même coupe balayée le long d'une droite, d'un arc ou d'un cercle ---------- */
 export const trussLen=o=>{const c=CAT[o.k],q=o.prm;if(c.ring&&q.dia)q.len=+(Math.PI*q.dia).toFixed(3);if(c.cv)q.len=+(q.R*q.ang*rad+(c.sh==='arch'?2*(q.leg||0):0)).toFixed(3);return o};
@@ -39,23 +41,15 @@ function trussGeo(o){const c=CAT[o.k],q=o.prm,key=[c.w,c.h,c.ch,c.sh||'',c.ring|
   if(c.node){const m=c.w/2,P=[],S=secOf(c);for(const d of armsOf(o)){const l=.5-m,a=sweep(c,u=>({p:[u+m+l/2,0,0],r:V3(0,0,1),b:V3(0,1,0)}),l,1,0);a.applyQuaternion(new T.Quaternion().setFromUnitVectors(V3(1,0,0),V3(...d)));P.push(a)}const h=S.o[2][0],C=[];for(const x of[-h,h])for(const y of[-h,h])for(const z of[-h,h])C.push(V3(x,y,z));for(let i=0;i<8;i++)for(const b of[1,2,4])if(!(i&b))P.push(stick(C[i],C[i|b],.02415));g=mergeGeometries(P)}
   else if(c.ring||c.cv){const R=c.ring?q.len/2/Math.PI:q.R;g=sweep(c,u=>{const t=u/R;return c.sh==='arch'?{p:tAt(o,u),r:V3(...archR(o,u),0),b:V3(0,0,1)}:{p:tAt(o,u),r:V3(Math.sin(t),0,Math.cos(t)),b:V3(0,1,0)}},q.len,Math.max(8,Math.round(q.len/.3)),0)}
   else g=sweep(c,line(),q.len,1,1);
-  return TC[key]=g}
+  g.addEventListener('dispose',()=>delete TC[key]);return TC[key]=g}
 // Faisceau : cône additif avec atténuation
 export const HAZE={t:{value:0},k:{value:.5}};
-const beamMat=()=>new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{col:{value:new T.Color()},I:{value:1},gobo:{value:0},gn:{value:6},rot:{value:0},len:{value:10},r0:{value:.07},r1:{value:1},tt:HAZE.t,hk:HAZE.k},
-  vertexShader:`varying vec3 vN,vV,vW,vA;varying float t,an,dz;uniform float len,r0,r1;void main(){vec3 p=position;t=-p.y;float r=mix(r0,r1,t);an=atan(p.z,p.x);vec3 q=vec3(p.x*r,p.y*len,p.z*r);vec4 mv=modelViewMatrix*vec4(q,1.);dz=-mv.z;vV=normalize(-mv.xyz);vA=normalize(normalMatrix*vec3(0.,-1.,0.));vN=normalize(normalMatrix*vec3(p.x,(r1-r0)/len,p.z));vW=(modelMatrix*vec4(q,1.)).xyz;gl_Position=projectionMatrix*mv;}`,
-  /* Fumée légère entraînée lentement, cœur plus dense, diffusion plus forte quand le faisceau vient vers l'œil */
-  fragmentShader:`varying vec3 vN,vV,vW,vA;varying float t,an,dz;uniform vec3 col;uniform float I,gobo,gn,rot,len,r0,r1,tt,hk;
-  float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-  void main(){float c=abs(dot(normalize(vN),normalize(vV))),f=.72*pow(c,2.4)+.5*pow(c,9.);float w=mix(r0,r1,t),a=f*I*(.10/(.10+w))*smoothstep(1.,.78,t);
-   float mu=dot(normalize(vA),normalize(vV)),g=.55,hg=(1.-g*g)/pow(1.+g*g-2.*g*mu,1.5);a*=mix(1.,hg,.32);
-   vec3 q=vW*.55+vec3(tt*.05,-tt*.03,tt*.04);float s=ns(q)*.6+ns(q*2.3+3.)*.3+ns(q*5.1)*.1;a*=mix(1.,.45+1.1*s,hk);a*=smoothstep(.15,1.6,dz);
-   if(gobo>.5){a*=.35+1.1*smoothstep(-.1,.45,sin(an*gn+rot*gn));}gl_FragColor=vec4(col*a,a);}`});
-const coneG=(()=>{const g=new T.CylinderGeometry(1,1,1,48,12,true);g.translate(0,-.5,0);return g})();
+/* Réglages d'un faisceau ; le dessin se fait en un seul lot, dans lots.js */
+const beamMat=()=>({uniforms:{col:{value:new T.Color()},I:{value:1},gobo:{value:0},gn:{value:6},rot:{value:0},len:{value:10},r0:{value:.07},r1:{value:1}}});
 /* Ampoules de décor : deux circuits alternés, au rythme du show */
 const BULBG=new T.SphereGeometry(.042,10,8),BULB=[0,1].map(()=>new T.MeshBasicMaterial({color:'#ffd9a0',toneMapped:false}));
 export function bulbs(b,on,lv=1){const k=Math.floor(b)%2;BULB.forEach((m,i)=>m.color.set('#ffdca6').multiplyScalar((on?(i===k?1.5:.28):.9)*lv+.04))}
-let ledTex;export const ledCanvas=document.createElement('canvas');/* Deux fois plus fin sur ordinateur, pour la lisibilité des lettres */const LK2=matchMedia('(pointer:coarse)').matches?1.5:2;ledCanvas.width=512*LK2;ledCanvas.height=288*LK2;
+let ledTex;export const ledCanvas=document.createElement('canvas');/* Deux fois plus fin sur ordinateur, pour la lisibilité des lettres */const LK2=matchMedia('(pointer:coarse)').matches?1.25:2;ledCanvas.width=512*LK2;ledCanvas.height=288*LK2;
 export const led={k:'ondes',p:null,e:0,v:null,sp:null,dim:1};
 /* Mire de réglage : quadrillage, cercle, barres de couleur et dégradé */
 function mire(g,w,h){g.fillStyle='#101010';g.fillRect(0,0,w,h);g.strokeStyle='#8a8a8a';g.lineWidth=1;g.beginPath();for(let x=0;x<=w;x+=32){g.moveTo(x+.5,0);g.lineTo(x+.5,h)}for(let y=0;y<=h;y+=32){g.moveTo(0,y+.5);g.lineTo(w,y+.5)}g.stroke();['#ffffff','#ffff00','#00ffff','#00ff00','#ff00ff','#ff0000','#0000ff','#000000'].forEach((c,i)=>{g.fillStyle=c;g.fillRect(64+i*48,64,48,64)});for(let i=0;i<16;i++){const v=i*17;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(64+i*24,176,24,40)}g.strokeStyle='#ffffff';g.lineWidth=3;g.beginPath();g.arc(w/2,h/2,136,0,7);g.moveTo(w/2,0);g.lineTo(w/2,h);g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke();g.strokeStyle='#ff3b30';g.strokeRect(2,2,w-4,h-4)}
@@ -89,7 +83,7 @@ export function buildItem(o,venue,imports){
   else if(c.t==='light'){const M=luminaire(o.k,c),root=new T.Group(),lens=new T.MeshStandardMaterial({color:'#0a0c12',roughness:.08,metalness:.25,emissive:'#000'}),yk=new T.Group(),hd=new T.Group();if(q.floor)root.rotation.z=Math.PI;G.add(root);u.lens=lens;u.lr=M.lr;u.by=M.by;const off=M.off,fan=M.fan;
     poser(M.base.filter(p=>!q.floor||!/steel/.test(p.m)),root,lens);poser(M.yoke,yk,lens);poser(M.head,hd,lens);hd.position.y=M.piv;
     yk.add(hd);root.add(yk);u.yoke=yk;u.head=hd;u.piv=hd.position.y;
-    const mt=beamMat(),bg=new T.Group();bg.userData.nopick=1;off.forEach(([x],i)=>{const b=new T.Mesh(coneG,mt);b.frustumCulled=false;b.renderOrder=5;b.userData.nopick=1;b.position.x=x;if(fan)b.rotation.z=(i-(off.length-1)/2)*fan;bg.add(b)});bg.position.y=u.by;hd.add(bg);u.beam=bg;u.bmat=mt;u.nb=off.length}
+    const mt=beamMat(),bg=new T.Group();bg.userData.nopick=1;off.forEach(([x],i)=>{const b=new T.Object3D();b.userData.nopick=1;b.position.x=x;if(fan)b.rotation.z=(i-(off.length-1)/2)*fan;bg.add(b)});bg.position.y=u.by;hd.add(bg);u.beam=bg;u.bmat=mt;u.nb=off.length;/* un appareil suspendu ne projette pas d'ombre utile sur le plateau */if(!q.floor)G.traverse(x=>{if(x.isMesh)x.castShadow=false});/* pièces fixes : leur place ne se recalcule pas à chaque image */G.traverse(x=>{if(x.isMesh||x.parent===bg||x===bg){x.updateMatrix();x.matrixAutoUpdate=false}})}
   else if(c.t==='truss'){const m=new T.Mesh(trussGeo(o),MT.alu);m.castShadow=true;if(!c.vert&&!c.node&&!c.ring&&!c.cv&&c.ch!==2&&q.len>=3)poser(cables(q.len,(c.h||c.w)-.05),G);if(c.vert){m.rotation.z=Math.PI/2;m.position.y=q.len/2+.02;const b=c.w>.35?1.1:.9;G.add(box(b,.02,b,MT.steel,0,.01,0))}G.add(m);if(c.sh==='arch')for(const s of[-1,1]){const p=tAt(o,s*q.len/2);G.add(box(.8,.02,.8,MT.steel,p[0],.01,0))}}
   else if(c.t==='batten'){const L=q.len,m=cyl(.025,L,MT.steel,0,0,0,'x');G.add(m);const n=5;for(let i=0;i<n;i++)G.add(cyl(.004,Math.max(.1,venue.m.gridH-o.p[1]),MT.chain,-L/2+.4+(L-.8)*i/(n-1),Math.max(.1,venue.m.gridH-o.p[1])/2,0))}
   else if(c.t==='motor'){poser(palan(),G);const l=Math.max(.05,(q.top||0)-o.p[1]-.5);const cm=cyl(.008,l,MT.chain,0,.5+l/2,0);G.add(cm);const a=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[.03,.46,0],[.12,.36,0],[.19,.24,0],[.2,.1,0]].map(p=>new T.Vector3(...p))),10,.007,5),MT.chain);a.userData.fin=1;G.add(a);const sh=new T.Mesh(new T.TorusGeometry(.05,.012,8,16),MT.steel);sh.position.y=.5+l;G.add(sh);u.ch={m:cm,s:sh,l};if(c.servo)G.add(box(.05,.06,.012,MT.srv,.0,.4,.09))}
