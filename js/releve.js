@@ -23,7 +23,7 @@ export function params(v){const m=v.m,hs=m.kind==='horseshoe',bx=m.kind==='box',
   m.balc.forEach((b,i)=>A('b'+i,'Plancher '+(b.name==='Balcon'?'du balcon':'de la '+b.name.toLowerCase())+', depuis le plateau','balcons',m=>m.balc[i].y,(m,x)=>m.balc[i].y=x,-1,25));
   m.tiers.filter(t=>t.base!=null).forEach((t,i)=>A('t'+i,t.name+', plancher du premier rang','balcons',m=>m.tiers.find(q=>q.name===t.name).y0,(m,x)=>{same(m,t.name,q=>{const e=q.y0-q.base;q.y0=x;q.base=x-e});if(m.side)m.side.y[i]=x},.5,30));
   return P}
-export const cleanRel=(v,rel)=>{const o={},P=params(v);for(const p of P){const r=rel?.[p.k];if(r&&Number.isFinite(+r.v)&&+r.v>=p.a&&+r.v<=p.b)o[p.k]={v:+r.v,o:ORIG[r.o]?r.o:'essai'}}return o};
+export const cleanRel=(v,rel)=>{const o={},P=params(v);for(const p of P){const r=rel?.[p.k];if(r&&Number.isFinite(+r.v)&&+r.v>=p.a&&+r.v<=p.b){o[p.k]={v:+r.v,o:ORIG[r.o]?r.o:'essai'};if(/^\d{4}-\d\d-\d\d$/.test(r.d||''))o[p.k].d=r.d;if(typeof r.ph==='string'&&r.ph.length<6e4&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(r.ph)){o[p.k].ph=r.ph;if(/^\w{3,20}$/.test(r.pid||''))o[p.k].pid=r.pid}}}return o};
 // Salle effective : la fiche d'origine reste intacte, les mesures s'appliquent par-dessus.
 export function effective(v,rel){const R=cleanRel(v,rel);if(!Object.keys(R).length)return v;const m=J(v.m);for(const p of params(v))if(R[p.k])p.set(m,R[p.k].v);return{...v,m,rel:R}}
 export function problems(v){const m=v.m,e=[],g=main(m);

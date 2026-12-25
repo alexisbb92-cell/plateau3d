@@ -1,7 +1,7 @@
 /* Couche autonome de Plateau 3D : remplace les services de Claude par ceux de l'appareil.
    Projets, versions et salles : IndexedDB. Fichiers : partage du téléphone ou téléchargement. */
 (()=>{
-const EXE=location.hostname==='127.0.0.1',VERSION='2026.12.25.2';
+const EXE=location.hostname==='127.0.0.1',VERSION='2026.12.25.3';
 const open=new Promise((r,j)=>{const q=indexedDB.open('plateau-docs',1);q.onupgradeneeded=()=>q.result.createObjectStore('d');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
 const tx=async(m,f)=>{const d=await open;return new Promise((r,j)=>{const t=d.transaction('d',m),q=f(t.objectStore('d'));t.oncomplete=()=>r(q.result);t.onerror=t.onabort=()=>j(t.error)})};
 const clean=x=>JSON.parse(JSON.stringify(x));
@@ -12,7 +12,7 @@ const TY={pdf:'application/pdf',zip:'application/zip',csv:'text/csv',json:'appli
 async function saveFile(name,data){const b=data instanceof Blob?data:new Blob([data],{type:TY[name.split('.').pop().toLowerCase()]||'application/octet-stream'});
  if(!EXE&&matchMedia('(pointer:coarse)').matches&&navigator.canShare){const f=new File([b],name,{type:b.type||TY[name.split('.').pop()]||''});if(navigator.canShare({files:[f]}))try{await navigator.share({files:[f]});return{status:'saved'}}catch(e){if(e.name==='AbortError')throw{code:'declined'}}}
  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return{status:'saved'}}
-window.claude={use:async n=>n==='db'?open.then(()=>DB,()=>null):n==='downloads'?{save:({filename,data})=>saveFile(filename,data)}:null};
+window.__auto=1;window.claude={use:async n=>n==='db'?open.then(()=>DB,()=>null):n==='downloads'?{save:({filename,data})=>saveFile(filename,data)}:null};
 try{navigator.storage?.persist?.()}catch{}
 
 /* ---- Sauvegarde complète : passe les projets d'un appareil à l'autre ---- */

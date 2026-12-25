@@ -12,7 +12,7 @@ const TY={pdf:'application/pdf',zip:'application/zip',csv:'text/csv',json:'appli
 async function saveFile(name,data){const b=data instanceof Blob?data:new Blob([data],{type:TY[name.split('.').pop().toLowerCase()]||'application/octet-stream'});
  if(!EXE&&matchMedia('(pointer:coarse)').matches&&navigator.canShare){const f=new File([b],name,{type:b.type||TY[name.split('.').pop()]||''});if(navigator.canShare({files:[f]}))try{await navigator.share({files:[f]});return{status:'saved'}}catch(e){if(e.name==='AbortError')throw{code:'declined'}}}
  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return{status:'saved'}}
-window.claude={use:async n=>n==='db'?open.then(()=>DB,()=>null):n==='downloads'?{save:({filename,data})=>saveFile(filename,data)}:null};
+window.__auto=1;window.claude={use:async n=>n==='db'?open.then(()=>DB,()=>null):n==='downloads'?{save:({filename,data})=>saveFile(filename,data)}:null};
 try{navigator.storage?.persist?.()}catch{}
 
 /* ---- Sauvegarde complète : passe les projets d'un appareil à l'autre ---- */
