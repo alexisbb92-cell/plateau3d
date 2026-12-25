@@ -15,12 +15,14 @@ const box=(w,h,d,m,x=0,y=0,z=0)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m)
 const cyl=(r,l,m,x,y,z,ax,r2)=>{const o=new T.Mesh(new T.CylinderGeometry(r2??r,r,l,16),m);o.position.set(x,y,z);if(ax==='x')o.rotation.z=Math.PI/2;if(ax==='z')o.rotation.x=Math.PI/2;o.castShadow=true;return o};
 const stick=(a,b,r)=>{const d=new T.Vector3().subVectors(b,a),g=new T.CylinderGeometry(r,r,d.length(),6);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.clone().normalize()));const c=a.clone().add(b).multiplyScalar(.5);g.translate(c.x,c.y,c.z);return g};
 /* ---------- Ponts : une même coupe balayée le long d'une droite, d'un arc ou d'un cercle ---------- */
-export const trussLen=o=>{const c=CAT[o.k],q=o.prm;if(c.ring&&q.dia)q.len=+(Math.PI*q.dia).toFixed(3);if(c.cv)q.len=+(q.R*q.ang*rad).toFixed(3);return o};
-export function tAt(o,u){const c=CAT[o.k],q=o.prm;if(c.ring){const R=q.len/2/Math.PI,t=u/R;return[R*Math.sin(t),0,R*Math.cos(t)]}if(c.cv){const R=q.R,t=u/R;return c.sh==='arc'?[R*Math.sin(t),0,R*Math.cos(t)-R]:[R*Math.sin(t),R*Math.cos(t)-R*Math.cos(q.ang/2*rad),0]}return[u,0,0]}
+export const trussLen=o=>{const c=CAT[o.k],q=o.prm;if(c.ring&&q.dia)q.len=+(Math.PI*q.dia).toFixed(3);if(c.cv)q.len=+(q.R*q.ang*rad+(c.sh==='arch'?2*(q.leg||0):0)).toFixed(3);return o};
+/* Arche : demi-cercle posé sur deux jambes droites de longueur leg */
+export const archH=o=>o.prm.R*(1-Math.cos(o.prm.ang/2*rad))+(o.prm.leg||0),archW=o=>2*o.prm.R*(o.prm.ang<180?Math.sin(o.prm.ang/2*rad):1),archR=(o,u)=>{const a=o.prm.ang/2*rad,t=u/o.prm.R;return Math.abs(t)>a?[Math.sign(u),0]:[Math.sin(t),Math.cos(t)]};
+export function tAt(o,u){const c=CAT[o.k],q=o.prm;if(c.ring){const R=q.len/2/Math.PI,t=u/R;return[R*Math.sin(t),0,R*Math.cos(t)]}if(c.cv){const R=q.R,t=u/R;return c.sh==='arc'?[R*Math.sin(t),0,R*Math.cos(t)-R]:(()=>{const g=q.leg||0,a=q.ang/2*rad,e=Math.abs(u)-R*a;return e>0&&g?[Math.sign(u)*R*Math.sin(a),g-e,0]:[R*Math.sin(t),R*Math.cos(t)-R*Math.cos(a)+g,0]})()}return[u,0,0]}
 /* Repère complet d'un pont penché : même convention que l'affichage, lacet, tangage puis roulis */
 const rot3=o=>new T.Matrix4().makeRotationFromEuler(new T.Euler((o.r[0]||0)*rad,(o.r[1]||0)*rad,(o.r[2]||0)*rad,'YXZ'));
 export const toWorld=(o,l)=>{if(o.r[0]||o.r[2]){const v=new T.Vector3(...l).applyMatrix4(rot3(o));return[o.p[0]+v.x,o.p[1]+v.y,o.p[2]+v.z]}const a=(o.r[1]||0)*rad,c=Math.cos(a),s=Math.sin(a);return[o.p[0]+l[0]*c+l[2]*s,o.p[1]+l[1],o.p[2]-l[0]*s+l[2]*c]};
-export function tNear(o,p){const c=CAT[o.k],q=o.prm,a=(o.r[1]||0)*rad,x=p[0]-o.p[0],y=p[1]-o.p[1],z=p[2]-o.p[2],lp=o.r[0]||o.r[2]?new T.Vector3(x,y,z).applyMatrix4(rot3(o).transpose()):null,lx=lp?lp.x:x*Math.cos(a)-z*Math.sin(a),lz=lp?lp.z:x*Math.sin(a)+z*Math.cos(a),ly=lp?lp.y:y;let u=lp&&!c.ring&&!c.cv&&!o.r[0]?(x*Math.cos(a)-z*Math.sin(a))/Math.cos(o.r[2]*rad):lx;if(c.ring)u=Math.atan2(lx,lz)*q.len/2/Math.PI;else if(c.cv)u=(c.sh==='arc'?Math.atan2(lx,lz+q.R):Math.atan2(lx,ly+q.R*Math.cos(q.ang/2*rad)))*q.R;const L=q.len/2;return c.ring?u:Math.max(-L,Math.min(L,u))}
+export function tNear(o,p){const c=CAT[o.k],q=o.prm,a=(o.r[1]||0)*rad,x=p[0]-o.p[0],y=p[1]-o.p[1],z=p[2]-o.p[2],lp=o.r[0]||o.r[2]?new T.Vector3(x,y,z).applyMatrix4(rot3(o).transpose()):null,lx=lp?lp.x:x*Math.cos(a)-z*Math.sin(a),lz=lp?lp.z:x*Math.sin(a)+z*Math.cos(a),ly=lp?lp.y:y;let u=lp&&!c.ring&&!c.cv&&!o.r[0]?(x*Math.cos(a)-z*Math.sin(a))/Math.cos(o.r[2]*rad):lx;if(c.ring)u=Math.atan2(lx,lz)*q.len/2/Math.PI;else if(c.cv)u=c.sh==='arc'?Math.atan2(lx,lz+q.R)*q.R:q.leg&&ly<q.leg?(lx<0?-1:1)*(q.R*q.ang/2*rad+q.leg-ly):Math.atan2(lx,ly-(q.leg||0)+q.R*Math.cos(q.ang/2*rad))*q.R;const L=q.len/2;return c.ring?u:Math.max(-L,Math.min(L,u))}
 const V3=(x,y,z)=>new T.Vector3(x,y,z);
 export function armsOf(o){const c=CAT[o.k],a=(o.prm.ang||90)*rad;return{ang:[[-1,0,0],[-Math.cos(a),0,Math.sin(a)]],te:[[-1,0,0],[1,0,0],[0,0,1]],croix:[[-1,0,0],[1,0,0],[0,0,1],[0,0,-1]],coin:[[-1,0,0],[0,0,1],[0,-1,0]],tep:[[-1,0,0],[1,0,0],[0,0,1],[0,-1,0]]}[c.sh]}
 /* Extrémités libres, en coordonnées du monde : point et direction sortante */
@@ -33,9 +35,9 @@ function sweep(c,at,L,seg,cap){const S=secOf(c),g=[],cr=c.r||.02415,pt=(u,k)=>{c
   if(cap)for(let x=-L/2;x<=L/2+.01;x+=Math.min(L,L>4?2:L))S.o.forEach((_,k)=>{const e=new T.CylinderGeometry(cr*1.2,cr*1.2,.12,8);e.rotateZ(Math.PI/2);const p=pt(x,k);e.translate(p.x,p.y,p.z);g.push(e)});
   return mergeGeometries(g)}
 const line=()=>u=>({p:[u,0,0],r:V3(0,0,1),b:V3(0,1,0)});
-function trussGeo(o){const c=CAT[o.k],q=o.prm,key=[c.w,c.h,c.ch,c.sh||'',c.ring||'',q.len||'',q.R||'',c.cv||c.node?q.ang:''].join();if(TC[key])return TC[key];let g;
+function trussGeo(o){const c=CAT[o.k],q=o.prm,key=[c.w,c.h,c.ch,c.sh||'',c.ring||'',q.len||'',q.R||'',c.cv||c.node?q.ang:'',c.sh==='arch'?q.leg||'':''].join();if(TC[key])return TC[key];let g;
   if(c.node){const m=c.w/2,P=[],S=secOf(c);for(const d of armsOf(o)){const l=.5-m,a=sweep(c,u=>({p:[u+m+l/2,0,0],r:V3(0,0,1),b:V3(0,1,0)}),l,1,0);a.applyQuaternion(new T.Quaternion().setFromUnitVectors(V3(1,0,0),V3(...d)));P.push(a)}const h=S.o[2][0],C=[];for(const x of[-h,h])for(const y of[-h,h])for(const z of[-h,h])C.push(V3(x,y,z));for(let i=0;i<8;i++)for(const b of[1,2,4])if(!(i&b))P.push(stick(C[i],C[i|b],.02415));g=mergeGeometries(P)}
-  else if(c.ring||c.cv){const R=c.ring?q.len/2/Math.PI:q.R;g=sweep(c,u=>{const t=u/R;return c.sh==='arch'?{p:tAt(o,u),r:V3(Math.sin(t),Math.cos(t),0),b:V3(0,0,1)}:{p:tAt(o,u),r:V3(Math.sin(t),0,Math.cos(t)),b:V3(0,1,0)}},q.len,Math.max(8,Math.round(q.len/.3)),0)}
+  else if(c.ring||c.cv){const R=c.ring?q.len/2/Math.PI:q.R;g=sweep(c,u=>{const t=u/R;return c.sh==='arch'?{p:tAt(o,u),r:V3(...archR(o,u),0),b:V3(0,0,1)}:{p:tAt(o,u),r:V3(Math.sin(t),0,Math.cos(t)),b:V3(0,1,0)}},q.len,Math.max(8,Math.round(q.len/.3)),0)}
   else g=sweep(c,line(),q.len,1,1);
   return TC[key]=g}
 // Faisceau : cône additif avec atténuation

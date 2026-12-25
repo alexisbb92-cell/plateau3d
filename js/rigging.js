@@ -26,10 +26,17 @@ export function mass(o){ // {kg, miss[]}
   else if(c.pn){kg=c.kg*o.prm.cols*o.prm.rows;miss.push('structure du mur LED')}
   else if(c.kg!=null)kg=c.kg;else if(!c.nomass)miss.push('masse');
   return{kg,miss}}
+/* Travée simple d'après la table : charges ponctuelles entre lo et hi, abscisses le long du pont */
+export function portee(c,sp,lds,lo,hi){const T=tabOf(c,sp),inn=lds.filter(l=>l.x>=lo-.01&&l.x<=hi+.01),P=inn.reduce((a,l)=>a+l.P,0),mx=Math.max(0,...inn.map(l=>l.P));let st,tx;if(!T){st='warn';tx='portée hors table'}else if(P<=T[1]&&P<=T[0]*sp){st='ok';tx='dans la table'}else if(mx>T[1]||P>T[0]*sp){st='err';tx='dépassement'}else{st='warn';tx='calcul de structure requis'}return{sp,P,T,st,tx}}
+const axe=o=>{const a=(o.r[1]||0)*Math.PI/180,C=Math.cos(a),s=Math.sin(a),L=o.prm.len||0;return p=>[L/2+(p[0]-o.p[0])*C-(p[2]-o.p[2])*s,(p[0]-o.p[0])*s+(p[2]-o.p[2])*C]};
+/* Tours placées sous un pont posé, bouts compris */
+export function sousPont(o,objs){const f=axe(o),L=o.prm.len||0;return objs.filter(t=>CAT[t.k].vert).map(t=>{const[x,z]=f(t.p);return{t,x,z}}).filter(q=>Math.abs(q.z)<.3&&q.x>-.8&&q.x<L+.8&&Math.abs(o.p[1]-.3-(q.t.p[1]+q.t.prm.len+.02))<.45).sort((a,b)=>a.x-b.x)}
+/* Charges portées par un pont, avec tout ce qui y est accroché */
+export function masseSur(o,objs){const f=axe(o),tot=k=>mass(k).kg+objs.filter(q=>q.parent===k.id&&CAT[q.k].t!=='motor').reduce((a,q)=>a+tot(q),0);return objs.filter(k=>k.parent===o.id&&CAT[k.k].t!=='motor').map(k=>({x:f(k.p)[0],P:tot(k)}))}
 export const power=(c,o)=>c.pn?(c.Wp||0)*o.prm.cols*o.prm.rows:c.W||0;
 export function analyse(objs,venue){
-  const by=Object.fromEntries(objs.map(o=>[o.id,o])),R={},al=[],add=(l,m,id)=>al.push({l,m,id});const kids=id=>objs.filter(o=>o.parent===id);
-  let tot=0,watts=0;const pnl={},noW=[],nd=[],chk=(o,r,c,sp,lds,lo,hi,i)=>{const T=tabOf(c,sp),inn=lds.filter(l=>l.x>=lo-.01&&l.x<=hi+.01),P=inn.reduce((a,l)=>a+l.P,0),mx=Math.max(0,...inn.map(l=>l.P));let st,tx;if(!T){st='warn';tx='portée hors table'}else if(P<=T[1]&&P<=T[0]*sp){st='ok';tx='dans la table'}else if(mx>T[1]||P>T[0]*sp){st='err';tx='dépassement'}else{st='warn';tx='calcul de structure requis'}r.spans.push({sp,P,T,st,tx});if(st!=='ok')add(st,`${o.name}, travée ${sp.toFixed(1)} m : ${tx} (${P.toFixed(0)} kg${T?`, table ${T[1]} kg au centre ou ${(T[0]*sp).toFixed(0)} kg répartis`:''}).`,o.id)};const ven=[];
+  const by=Object.fromEntries(objs.map(o=>[o.id,o])),R={},F={},al=[],add=(l,m,id)=>al.push({l,m,id});const kids=id=>objs.filter(o=>o.parent===id);
+  let tot=0,watts=0;const pnl={},noW=[],nd=[],chk=(o,r,c,sp,lds,lo,hi,i)=>{const q=portee(c,sp,lds,lo,hi),{P,T,st,tx}=q;r.spans.push(q);if(st!=='ok')add(st,`${o.name}, travée ${sp.toFixed(1)} m : ${tx} (${P.toFixed(0)} kg${T?`, table ${T[1]} kg au centre ou ${(T[0]*sp).toFixed(0)} kg répartis`:''}).`,o.id)};const ven=[];
   const total=o=>{let m=mass(o),kg=m.kg,miss=m.miss.map(x=>x+' : '+o.name);for(const k of kids(o.id))if(CAT[k.k].t!=='motor'){const t=total(k);kg+=t.kg;miss.push(...t.miss)}return{kg,miss}};
   for(const o of objs){const c=CAT[o.k],m=mass(o);tot+=m.kg;watts+=power(c,o);
     const ks=kids(o.id),mot=ks.filter(k=>CAT[k.k].t==='motor'),ld=ks.filter(k=>CAT[k.k].t!=='motor');
@@ -55,7 +62,8 @@ export function analyse(objs,venue){
             const st=!R4||!ev?'warn':mx>R4[1]||P>R4[0]*o.prm.len?'err':'ok',tx=!R4?'diamètre hors table':!ev?'points non réguliers, hors table':st==='err'?'dépassement':'dans la table si les charges sont réparties régulièrement';r.spans.push({sp:o.prm.len,P,st,tx,ring:n});if(st!=='ok')add(st,`${o.name} : ${tx} (${P.toFixed(0)} kg${R4?`, table ${(R4[0]*o.prm.len).toFixed(0)} kg répartis ou ${R4[1]} kg par point, ${n} suspensions`:''}).`,o.id)}}
         mot.forEach((k,i)=>{const mc=CAT[k.k],hook=re?re[i]:null,ch=Math.max(0,(k.prm.top||0)-k.p[1])*mc.ch;const x={id:k.id,hook,top:hook==null||mc.kg==null?null:hook+mc.kg+ch,wll:mc.wll};r.motors.push(x);R[k.id]=x;
           if(hook!=null){if(hook>mc.wll)add('err',`${k.name} : ${hook.toFixed(0)} kg au crochet pour ${mc.wll} kg.`,k.id);else if(hook<0)add('err',`${k.name} : réaction négative, le moteur se déchargerait.`,k.id)}})}
-      else if(c.tab&&o.prm.stand&&!o.parent){r.spans=[];const a=(o.r[1]||0)*Math.PI/180;chk(o,r,c,L,ld.map(k=>({x:L/2+(k.p[0]-o.p[0])*Math.cos(a)-(k.p[2]-o.p[2])*Math.sin(a),P:total(k).kg})),0,L)}
+      else if(c.tab&&o.prm.stand&&!o.parent){r.spans=[];const lds=masseSur(o,objs),S=sousPont(o,objs);if(S.length<2)chk(o,r,c,L,lds,0,L);else{for(let i=0;i<S.length-1;i++)chk(o,r,c,S[i+1].x-S[i].x,lds,S[i].x,S[i+1].x);const a=Math.min(0,S[0].x),z=Math.max(L,S.at(-1).x);if(S[0].x>.75||L-S.at(-1).x>.75)add(lds.some(l=>l.x<S[0].x-.01||l.x>S.at(-1).x+.01)?'warn':'info',`${o.name} : porte-à-faux au-delà des pieds, non couvert par la table de charge.`,o.id);
+        const re=beam(z-a,S.map(q=>q.x-a),lds.map(l=>({x:l.x-a,P:l.P})),(c.kgm||0)*L/(z-a));if(re)S.forEach((q,i)=>{F[q.t.id]=(F[q.t.id]??total(q.t).kg)+re[i];if(re[i]<-1)add('warn',`${q.t.name} : ce pied se soulèverait sous cette répartition de charge.`,q.t.id)})}}
       if(t.miss.length&&(mot.length||onStruct))add('warn',`${o.name} : total incomplet, ${t.miss.length} donnée(s) de masse manquante(s).`,o.id)}
     if(c.t==='motor'&&!o.parent)add('warn',`${o.name} : relié à aucun élément.`,o.id);
     if(o.parent==='venue')ven.push(o)}
@@ -65,4 +73,4 @@ export function analyse(objs,venue){
   if(ven.length)add('warn',`${ven.length} élément(s) accroché(s) à la structure de la salle : charge admissible non documentée.`,ven[0].id);
   {const n=objs.filter(o=>CAT[o.k].servo);if(n.length)add('warn',`${n.length} moteur${n.length>1?'s':''} asservi${n.length>1?'s':''} : charges en mouvement pendant le show. Efforts d’accélération non calculés, analyse de risques selon EN 17206 et commande adaptée à faire valider.`,n[0].id);const x=n.filter(o=>CAT[o.k].kg==null);if(x.length)add('warn',`${x.length} moteur${x.length>1?'s':''} asservi${x.length>1?'s':''} sans masse documentée : charge au point haut non calculée.`,x[0].id)}
   if(objs.some(o=>CAT[o.k].t==='motor'))al.unshift({l:'warn',m:'Points hauts : positions et charges admissibles non documentées pour cette salle. À obtenir avant tout accrochage.'});
-  return{R,al,tot,watts}}
+  return{R,F,al,tot,watts}}

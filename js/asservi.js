@@ -15,7 +15,7 @@ export function makeMot(X){const{$,esc,opt,fr,cl,CAT,sec,uid}=X;let U=[],P=[],ve
     X.S.set.mo={f:F(m.f)?m.f:'base',v:N(m.v,100,10,100),a:N(m.a,100,10,100),lib:N(m.lib,3,1,8),sh:m.sh===0?0:1,sc,man:M(m.man)};for(const c of X.S.cues)if(c.mo&&!F(c.mo))delete c.mo}
   /* ---------- Volumes ---------- */
   function vol(o){const c=CAT[o.k],p=o.p,a=(o.r[1]||0)*rad,C=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a)),R=(w,d,y0,y1)=>[p[0]-(w*C+d*s)/2,p[0]+(w*C+d*s)/2,p[1]+y0,p[1]+y1,p[2]-(w*s+d*C)/2,p[2]+(w*s+d*C)/2],L=o.prm.len||1,h=(c.h||c.w||.3)/2;
-    if(c.t==='truss'){if(c.vert)return R(c.w,c.w,0,L);if(c.ring){const D=L/Math.PI+c.w;return R(D,D,-h,h)}if(c.node)return R(1,1,-h,h);if(c.cv){const D=2*(o.prm.R||1);return R(D,D,-h,c.sh==='arch'?D:h)}const e=L/2*Math.abs(Math.sin((o.r[2]||0)*rad));return R(L,c.w,-h-e,h+e)}
+    if(c.t==='truss'){if(c.vert)return R(c.w,c.w,0,L);if(c.ring){const D=L/Math.PI+c.w;return R(D,D,-h,h)}if(c.node)return R(1,1,-h,h);if(c.cv){const D=2*(o.prm.R||1);return R(D,D,-h,c.sh==='arch'?(o.prm.R||1)*(1-Math.cos((o.prm.ang||180)/2*rad))+(o.prm.leg||0)+h:h)}const e=L/2*Math.abs(Math.sin((o.r[2]||0)*rad));return R(L,c.w,-h-e,h+e)}
     if(c.t==='light')return o.prm.floor?R(c.w||.4,c.d||.4,0,(c.h||.5)):R(c.w||.4,c.d||.4,-(c.h||.5),.1);
     if(c.t==='array')return R(c.w,c.d,-c.h*o.prm.n,.3);
     if(c.t==='sfx')return R(c.w,c.d,0,c.h+(['flame','spark','co2'].includes(c.fx)&&o.p[1]<8&&!c.hang?(o.prm.H||0)+.3:0));

@@ -1,7 +1,7 @@
 // Plans techniques : une seule description en mètres, rendue en SVG (aperçu), PDF (vectoriel) et DXF.
 import {CAT,LAYERS,layerOf} from './data.js';
 import {elements} from './acoustics.js';
-import {lightDir,tAt,armsOf,ptOf} from './items3d.js';
+import {lightDir,tAt,archR,armsOf,ptOf} from './items3d.js';
 import {halfW,ceilAt} from './venue3d.js';
 import {loop,hull} from './bowl.js';
 import {cotes,ORIG} from './releve.js';
@@ -53,7 +53,7 @@ export function world(kind,view,st,V,vis){ // primitives {k:'l'|'t'|'c', layer, 
     const [px,py]=loc(0,0,0),lab=(t,dx=0,dy=.35)=>X(px+dx,py+dy,2.2,ly,{t,a:'m'});
     const hw2=(c.w||.29)/2-.005;
     if(c.node){for(const d of armsOf(o)){const e=[d[2],0,-d[0]],u=d[1]?[1,0,0]:e;for(const s of[-hw2,hw2])L([loc(u[0]*s,0,u[2]*s),loc(d[0]*.5+u[0]*s,d[1]*.5,d[2]*.5+u[2]*s)],ly,{w:.3});L([loc(d[0]*.5-u[0]*hw2,d[1]*.5,d[2]*.5-u[2]*hw2),loc(d[0]*.5+u[0]*hw2,d[1]*.5,d[2]*.5+u[2]*hw2)],ly,{w:.3})}}
-    else if(c.cv){const N=Math.max(10,Math.round(o.prm.len*2)),R=o.prm.R,E=[-hw2,hw2].map(k=>range(-o.prm.ang/2,o.prm.ang/2,N).map(g=>{const t=g*Math.PI/180;return c.sh==='arc'?loc((R+k)*Math.sin(t),0,(R+k)*Math.cos(t)-R):loc((R+k)*Math.sin(t),(R+k)*Math.cos(t)-R*Math.cos(o.prm.ang/2*Math.PI/180),0)}));for(const e of E)L(e,ly,{w:.3});L(E[0].map((v,i)=>E[i%2][i]),ly,{w:.12});const t=tAt(o,0),v=loc(...t);X(v[0],v[1]+.32,2.2,ly,{t:`${o.name} · ${c.n} · R ${f2(R)} m`,a:'m'})}
+    else if(c.cv){const N=Math.max(10,Math.round(o.prm.len*2)),R=o.prm.R,E=[-hw2,hw2].map(k=>c.sh==='arch'?range(-o.prm.len/2,o.prm.len/2,N).map(u=>{const p=tAt(o,u),r=archR(o,u);return loc(p[0]+r[0]*k,p[1]+r[1]*k,0)}):range(-o.prm.ang/2,o.prm.ang/2,N).map(g=>{const t=g*Math.PI/180;return loc((R+k)*Math.sin(t),0,(R+k)*Math.cos(t)-R)}));for(const e of E)L(e,ly,{w:.3});L(E[0].map((v,i)=>E[i%2][i]),ly,{w:.12});const t=tAt(o,0),v=loc(...t);X(v[0],v[1]+.32,2.2,ly,{t:`${o.name} · ${c.n} · R ${f2(R)} m`,a:'m'})}
     else if(c.t==='truss'&&!c.vert&&!c.ring){if(tl&&view!=='top'){const a=o.prm.len/2,N=Math.max(2,Math.round(o.prm.len*2)),z=[];L([loc(-a,-hw2,0),loc(a,-hw2,0),loc(a,hw2,0),loc(-a,hw2,0),loc(-a,-hw2,0)],ly,{w:.3});for(let i=0;i<=N;i++)z.push(loc(-a+2*a*i/N,i%2?hw2:-hw2,0));L(z,ly,{w:.12})}else bx(o.prm.len,-hw2,hw2,2*hw2,{w:.3});if(view==='top'){const N=Math.round(o.prm.len*2);const z=[];for(let i=0;i<=N;i++)z.push(loc(-o.prm.len/2+i*o.prm.len/N,0,i%2?hw2:-hw2));L(z,ly,{w:.12})}lab(`${o.name} · ${c.n} ${String(+(+o.prm.len).toFixed(2)).replace('.',',')} m · ${tl?`penché ${f2(Math.abs(o.r[2]||0))}°, h ${[-1,1].map(s=>f2(ptOf(o,s*o.prm.len/2,0,0).y)).join(' à ')}`:'h '+f2(o.p[1])}`,0,.32)}
     else if(c.ring){const r=o.prm.len/Math.PI/2;if(view==='top'){C(px,py,r-hw2,ly,{w:.25});C(px,py,r+hw2,ly,{w:.25})}else bx(2*r,-.14,.14,2*r,{w:.25});lab(o.name)}
     else if(c.vert){bx(2*hw2,0,o.prm.len,2*hw2,{w:.3});lab(o.name)}

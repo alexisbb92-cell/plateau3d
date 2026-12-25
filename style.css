@@ -198,3 +198,7 @@ dialog{border-radius:28px;background:#161617;--p1:#161617;box-shadow:0 30px 120p
 @media(max-width:1080px){#db .ex button{margin-inline:-4px;width:calc(100% + 8px)}}
 .sec>summary small,.ph1 b small,#ctx b small{font-family:Figtree,"Segoe UI",sans-serif;letter-spacing:0}
 @media(min-width:1081px){.sans .nums{grid-template-columns:repeat(4,1fr)}}
+
+/* Réglage de taille directement sous la 3D */
+#ctx.tai{gap:4px 14px;flex-wrap:wrap;justify-content:center;padding:10px 14px;border-radius:26px}#ctx .tz{display:flex;align-items:center;gap:8px}#ctx .tz small{color:var(--dim);font-size:13px}#ctx .tz output{min-width:58px;text-align:center;font-variant-numeric:tabular-nums}#ctx .tz .qty{display:inline-flex;align-items:center}#ctx .tz .qty button{width:44px;min-height:44px;font-size:22px;justify-content:center;flex:none!important;padding:0}
+@media(max-width:1080px){#ctx.tai::before,#ctx.tai::after{display:none}#ctx.tai{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:12px}#ctx.tai[hidden]{display:none}#ctx .tz{display:grid;gap:3px}#ctx .tz .qty{justify-content:space-between;display:flex}#ctx.tai .pri{order:5;align-self:end;justify-content:center;min-height:46px;font-size:15px}}
