@@ -19,8 +19,9 @@ css=''
 for w in(400,500,600,700):
     cp(j(nm,f'@fontsource/figtree/files/figtree-latin-{w}-normal.woff2'),f'lib/figtree-{w}.woff2')
     css+=f"@font-face{{font-family:Figtree;font-weight:{w};font-display:swap;src:url(figtree-{w}.woff2) format('woff2')}}\n"
+cp(j(nm,'@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-600-normal.woff2'),'lib/bricolage-600.woff2');css+="@font-face{font-family:'Bricolage Grotesque';font-weight:600;font-display:swap;src:url(bricolage-600.woff2) format('woff2')}\n"
 open(j(out,'lib/police.css'),'w').write(css)
-lic=''.join(f'===== {n} =====\n{open(j(nm,p)).read()}\n' for n,p in[('three.js','three/LICENSE'),('jsPDF','jspdf/LICENSE'),('pdf.js','pdfjs-dist/LICENSE'),('Figtree','@fontsource/figtree/LICENSE')])
+lic=''.join(f'===== {n} =====\n{open(j(nm,p)).read()}\n' for n,p in[('three.js','three/LICENSE'),('jsPDF','jspdf/LICENSE'),('pdf.js','pdfjs-dist/LICENSE'),('Figtree','@fontsource/figtree/LICENSE'),('Bricolage Grotesque','@fontsource/bricolage-grotesque/LICENSE')])
 open(j(out,'lib/LICENCES.txt'),'w').write(lic)
 def sub(path,pairs):
     s=open(j(out,path)).read()
@@ -32,10 +33,10 @@ h=open(j(out,'index.html')).read()
 h,n=re.subn(r'<link rel="stylesheet" href="https://fonts\.googleapis[^>]+>','<link rel="stylesheet" href="lib/police.css">',h);assert n==1
 h=h.replace('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','./lib/three/three.module.js').replace('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/','./lib/three/addons/')
 h=re.sub(r'<title>.*?</title>','<title>Plateau 3D</title>',h);h=re.sub(r'<meta name="claude:search"[^>]*>','',h)
-h=h.replace('</head>','<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icones/192.png"><link rel="apple-touch-icon" href="icones/180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Plateau 3D"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#1e1e1e"><script src="autonome.js"></script></head>')
+h=h.replace('</head>','<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icones/192.png"><link rel="apple-touch-icon" href="icones/180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Plateau 3D"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000"><script src="autonome.js"></script></head>')
 open(j(out,'index.html'),'w').write(h)
 shutil.copytree(j(me,'icones'),j(out,'icones'))
-json.dump({'name':'Plateau 3D','short_name':'Plateau 3D','lang':'fr','start_url':'./','scope':'./','display':'standalone','background_color':'#141414','theme_color':'#1e1e1e','icons':[{'src':f'icones/{s}.png','sizes':f'{s}x{s}','type':'image/png'} for s in(192,512)]+[{'src':'icones/masque.png','sizes':'512x512','type':'image/png','purpose':'maskable'}]},open(j(out,'manifest.webmanifest'),'w'),ensure_ascii=False)
+json.dump({'name':'Plateau 3D','short_name':'Plateau 3D','lang':'fr','start_url':'./','scope':'./','display':'standalone','background_color':'#000000','theme_color':'#000000','icons':[{'src':f'icones/{s}.png','sizes':f'{s}x{s}','type':'image/png'} for s in(192,512)]+[{'src':'icones/masque.png','sizes':'512x512','type':'image/png','purpose':'maskable'}]},open(j(out,'manifest.webmanifest'),'w'),ensure_ascii=False)
 open(j(out,'autonome.js'),'w').write(open(j(me,'autonome.js')).read().replace('__VERSION__',ver))
 L=sorted(os.path.relpath(j(d,f),out).replace(os.sep,'/') for d,_,fs in os.walk(out) for f in fs)
 open(j(out,'sw.js'),'w').write(open(j(me,'sw.js')).read().replace('__VERSION__',ver).replace('__FILES__',json.dumps(L)))
