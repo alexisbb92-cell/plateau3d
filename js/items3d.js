@@ -9,7 +9,7 @@ import {luminaire,elementLA,bumper,enceinte,palan,cables,poser,MD} from './model
 import {drawVis} from './visuals.js';
 import {elements} from './acoustics.js';
 const rad=Math.PI/180,std=o=>new T.MeshStandardMaterial({roughness:.6,...o});
-export const MT={spk:std({color:'#26272a',roughness:.75}),grill:std({color:'#0f1012',roughness:.95,metalness:.3}),alu:std({color:'#c3c7cc',metalness:.85,roughness:.35}),blk:std({color:'#1b1c1f',roughness:.5}),mot:std({color:'#2a2b2e',roughness:.45,metalness:.3}),yel:std({color:'#d8a21a',roughness:.5}),chain:std({color:'#8c9197',metalness:.8,roughness:.4}),steel:std({color:'#55595f',metalness:.7,roughness:.45})};
+export const MT={spk:std({color:'#26272a',roughness:.75}),grill:std({color:'#0f1012',roughness:.95,metalness:.3}),alu:std({color:'#c3c7cc',metalness:.85,roughness:.35}),blk:std({color:'#1b1c1f',roughness:.5}),mot:std({color:'#2a2b2e',roughness:.45,metalness:.3}),yel:std({color:'#d8a21a',roughness:.5}),srv:std({color:'#0d2a18',emissive:'#2bff8a',emissiveIntensity:1.4}),chain:std({color:'#8c9197',metalness:.8,roughness:.4}),steel:std({color:'#55595f',metalness:.7,roughness:.45})};
 for(const[k,p,h,u]of[['spk',.0032,.0005,.2],['blk',.002,.0002,.3],['alu',.004,.00006,.35],['steel',.004,.00012,.4],['mot',.002,.0002,.3]])grain(MT[k],p,h,u);for(const k in MT)def(MT[k],{LISERE:'1.'});
 const box=(w,h,d,m,x=0,y=0,z=0)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;return o};
 const cyl=(r,l,m,x,y,z,ax,r2)=>{const o=new T.Mesh(new T.CylinderGeometry(r2??r,r,l,16),m);o.position.set(x,y,z);if(ax==='x')o.rotation.z=Math.PI/2;if(ax==='z')o.rotation.x=Math.PI/2;o.castShadow=true;return o};
@@ -90,7 +90,7 @@ export function buildItem(o,venue,imports){
     const mt=beamMat(),bg=new T.Group();bg.userData.nopick=1;off.forEach(([x],i)=>{const b=new T.Mesh(coneG,mt);b.frustumCulled=false;b.renderOrder=5;b.userData.nopick=1;b.position.x=x;if(fan)b.rotation.z=(i-(off.length-1)/2)*fan;bg.add(b)});bg.position.y=u.by;hd.add(bg);u.beam=bg;u.bmat=mt;u.nb=off.length}
   else if(c.t==='truss'){const m=new T.Mesh(trussGeo(o),MT.alu);m.castShadow=true;if(!c.vert&&!c.node&&!c.ring&&!c.cv&&c.ch!==2&&q.len>=3)poser(cables(q.len,(c.h||c.w)-.05),G);if(c.vert){m.rotation.z=Math.PI/2;m.position.y=q.len/2+.02;const b=c.w>.35?1.1:.9;G.add(box(b,.02,b,MT.steel,0,.01,0))}G.add(m);if(c.sh==='arch')for(const s of[-1,1]){const p=tAt(o,s*q.len/2);G.add(box(.8,.02,.8,MT.steel,p[0],.01,0))}}
   else if(c.t==='batten'){const L=q.len,m=cyl(.025,L,MT.steel,0,0,0,'x');G.add(m);const n=5;for(let i=0;i<n;i++)G.add(cyl(.004,Math.max(.1,venue.m.gridH-o.p[1]),MT.chain,-L/2+.4+(L-.8)*i/(n-1),Math.max(.1,venue.m.gridH-o.p[1])/2,0))}
-  else if(c.t==='motor'){poser(palan(),G);const l=Math.max(.05,(q.top||0)-o.p[1]-.5);G.add(cyl(.008,l,MT.chain,0,.5+l/2,0));const a=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[.03,.46,0],[.12,.36,0],[.19,.24,0],[.2,.1,0]].map(p=>new T.Vector3(...p))),10,.007,5),MT.chain);a.userData.fin=1;G.add(a);const sh=new T.Mesh(new T.TorusGeometry(.05,.012,8,16),MT.steel);sh.position.y=.5+l;G.add(sh)}
+  else if(c.t==='motor'){poser(palan(),G);const l=Math.max(.05,(q.top||0)-o.p[1]-.5);const cm=cyl(.008,l,MT.chain,0,.5+l/2,0);G.add(cm);const a=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[.03,.46,0],[.12,.36,0],[.19,.24,0],[.2,.1,0]].map(p=>new T.Vector3(...p))),10,.007,5),MT.chain);a.userData.fin=1;G.add(a);const sh=new T.Mesh(new T.TorusGeometry(.05,.012,8,16),MT.steel);sh.position.y=.5+l;G.add(sh);u.ch={m:cm,s:sh,l};if(c.servo)G.add(box(.05,.06,.012,MT.srv,.0,.4,.09))}
   else if(c.t==='sfx'){const g=new T.Group(),ti=(q.tilt||0)*rad,hot=new T.MeshBasicMaterial({color:'#e8963a'});G.add(g);
     if(c.fx==='swirl')g.add(box(c.w*.9,.05,.05,MT.steel,0,c.h-.03,0),cyl(c.w*.42,c.h*.5,MT.blk,0,c.h*.6,0),cyl(c.w*.5,.05,MT.steel,0,c.h*.28,0),box(c.w*.95,.02,.09,MT.alu,0,c.h*.2,0),box(.09,.02,c.w*.95,MT.alu,0,c.h*.2,0));
     else if(c.fx==='confetti'){const r=c.w>.3?.16:.05,l=c.h*(c.w>.3?.62:.92);if(c.w>.3)g.add(box(c.w,c.h*.42,c.d,MT.blk,0,c.h*.21,0),box(c.w+.02,.03,c.d+.02,MT.alu,0,c.h*.42,0));else g.add(box(.3,.03,.3,MT.steel,0,.015,0));const p=new T.Group();p.position.y=c.w>.3?c.h*.42:.05;p.rotation.x=ti;p.add(cyl(r,l,c.w>.3?MT.steel:MT.alu,0,l/2,0));g.add(p)}
@@ -120,5 +120,7 @@ export function buildItem(o,venue,imports){
     else{if(o.k==='cyclo')def(mt,{VOILE:'.6'});G.add(box(w,h,d,mt,0,h/2,0))}}
   return G}
 export function lightDir(o,s){const q=s||o.prm,yaw=((o.r[1]||0)+ (q.pan||0))*rad,t=(q.tilt||0)*rad;const f=o.prm.floor?-1:1;return new T.Vector3(-Math.sin(yaw)*Math.sin(t),-f*Math.cos(t),-Math.cos(yaw)*Math.sin(t))}
-export function lightOrigin(o,u){return new T.Vector3(o.p[0],o.p[1]+(o.prm.floor?-u.piv:u.piv),o.p[2])}
+/* Décalage du moment pour ce que portent des moteurs asservis : la position d'installation ne change pas */
+export const OFF=new Map();const O0=[0,0,0];export const offOf=o=>OFF.get(o.id)||O0;
+export function lightOrigin(o,u){const d=OFF.get(o.id)||O0;return new T.Vector3(o.p[0]+d[0],o.p[1]+d[1]+(o.prm.floor?-u.piv:u.piv),o.p[2]+d[2])}
 export function photom(c,q){const z=q.zoom;let cd,lm;if(c.tubes){cd=c.tubes[z]||null;lm=c.lmt[z]||null}else{lm=c.lm||null;cd=Math.min(c.cd||Infinity,lm?lm/(2*Math.PI*(1-Math.cos(z/2*rad))):Infinity);if(!isFinite(cd))cd=null}return{cd,lm}}

@@ -1,4 +1,4 @@
-// Show à l'américaine : grand escalier, mur LED, colonnes, étoiles, cercle de beams, tours, diffusion et SFX, à l'échelle de la salle ouverte.
+// Show à l'américaine : grand escalier, mur LED, colonnes, étoiles, cercle de beams, ponts asservis, tours, diffusion et SFX, à l'échelle de la salle ouverte.
 import {CAT} from './data.js';
 import {analyse} from './rigging.js';
 /* Palettes du show : bannière, néon de casino, stade, or, nuit bleue */
@@ -33,18 +33,19 @@ export function americain({V,mk,hangAt,evenU,motTop,base}){
   const fc=Math.floor((pw-sw)/2/.5);if(fc>0)two((s,n)=>A('bp3',[s*(sw/2+fc*.25+.02),0,pz+1.09],{cols:fc,rows:2},{name:'Contremarche LED '+n}));
   const nr=Math.floor((m.lift-.05)/.5);if(nr>0&&!m.grid){const c=Math.floor((hw-1.4)/.5);two((s,n)=>A('g500',[s*(1.4+c*.25),-m.lift+(m.lift-nr*.5)/2,F+.08],{cols:c,rows:nr},{name:'Nez de scène LED '+n}))}
   /* Ponts : le nombre de moteurs augmente tant que la travée sort de la table ; une scène large reçoit plusieurs travées */
-  const tr=(n,x,y,z,full,mix,tot)=>{const sc=v=>Math.max(1,Math.round(v*Math.min(1.25,full/12)));let best=null;for(let k=full>10?3:2;k<8;k++){const L=[],t=mk(big?'h40v':'h30v',[r2(x),r2(y),r2(z)],{len:full,...(tot?{tot:1}:{})},{name:n}),a=[],R=mix.map(([q,c,l])=>({q,l,c:sc(c),d:0})),N=R.reduce((s,b)=>s+b.c,0);
+  const tr=(n,x,y,z,full,mix,tot,sv)=>{const sc=v=>Math.max(1,Math.round(v*Math.min(1.25,full/12)));let best=null;for(let k=full>10?3:2;k<8;k++){const L=[],t=mk(big?'h40v':'h30v',[r2(x),r2(y),r2(z)],{len:full,...(tot?{tot:1}:{})},{name:n}),a=[],R=mix.map(([q,c,l])=>({q,l,c:sc(c),d:0})),N=R.reduce((s,b)=>s+b.c,0);
       for(let i=0;i<N;i++){const b=R.reduce((x,y)=>(y.d+.5)/y.c<(x.d+.5)/x.c?y:x);b.d++;a.push(b)}L.push(t);
-      for(const u of evenU(t,k)){const q=mk('cm500',[0,0,0],{},{name:'Moteur'});hangAt(q,t,u);q.prm.top=motTop(q.p);L.push(q)}
+      for(const u of evenU(t,k)){const q=mk(sv?'mv500':'cm500',[0,0,0],{},{name:sv?'Moteur asservi':'Moteur'});hangAt(q,t,u);q.prm.top=motTop(q.p);L.push(q)}
       a.forEach((b,i)=>{const o=mk(b.q,[0,0,0],{},{name:b.l});hangAt(o,t,-full/2+.7+(full-1.4)*(N>1?i/(N-1):.5));L.push(o)});best=L;const al=analyse(L,V.v),bad=al.al.some(e=>e.l==='err')||(al.R[t.id]?.spans||[]).some(s=>s.st!=='ok');if(!bad)break}
     best.forEach(o=>{if(CAT[o.k].t!=='truss')o.name=nm(o.name)});g.push(...best);return best[0]},
-    U=Math.max(4,Math.min(W-1,m.stageW-3)),ns=Math.ceil(U/20.4),sl=Math.floor((U-(ns-1)*.6)/ns),pont=(n,z,mix,y=H)=>{for(let i=0;i<ns;i++)tr(ns>1?n+' '+(i+1):n,(i-(ns-1)/2)*(sl+.6),y,z,sl,mix)};
+    U=Math.max(4,Math.min(W-1,m.stageW-3)),ns=Math.ceil(U/20.4),sl=Math.floor((U-(ns-1)*.6)/ns),pont=(n,z,mix,sv=0,y=H)=>{for(let i=0;i<ns;i++)tr(ns>1?n+' '+(i+1):n,(i-(ns-1)/2)*(sl+.6),y,z,sl,mix,0,sv)};
+  /* Le contre, les lignes du milieu et le cercle bougent pendant le show ; la face et la salle restent fixes */
   pont('Pont face',F-1.4,xl?[['esprite',3,'Spot face'],['diablo',2,'Spot face'],['auraxb',4,'Wash face'],['blind4',3,'Blinder'],['s4led',2,'Découpe face']]:[['esprite',4,'Spot face'],['auraxb',4,'Wash face'],['blind4',3,'Blinder'],['s4led',2,'Découpe face']]);
-  pont('Pont contre',B+2.4,air?[['perseobeam',5,'Beam contre'],['spiider',5,'Wash contre'],['jdc1',3,'Strobe']]:[['megapointe',6,'Beam contre'],['spiider',5,'Wash contre'],['jdc1',3,'Strobe']]);
+  pont('Pont contre',B+2.4,air?[['perseobeam',5,'Beam contre'],['spiider',5,'Wash contre'],['jdc1',3,'Strobe']]:[['megapointe',6,'Beam contre'],['spiider',5,'Wash contre'],['jdc1',3,'Strobe']],1);
   /* Lignes du milieu : autant que la profondeur en accepte, chacune avec ses propres machines */
-  const zm=F-1.4-(D-3.8)*.5,MX=[[['mythos2',5,'Beam milieu'],['x4',4,'Wash milieu'],['blind8',2,'Blinder']],[['sharpyplus',5,'Beam milieu'],['x4bar20',3,'Barre'],['burst1',2,'Strobe']],[[air?'ipointe':'pointe',5,'Beam milieu'],['mistral',3,'Spot milieu'],['atomic',2,'Strobe']],[['lyrebeam',5,'Beam milieu'],['ledbeam150',4,'Wash milieu'],['khamsin',2,'Spot milieu']]],nl=Math.max(0,Math.min(ns>2?2:4,Math.floor((D-3.8)/2.7)-1));for(let i=0;i<nl;i++)pont('Pont milieu '+(i+1),F-1.4-(D-3.8)*(i+1)/(nl+1),MX[i]);
-  const cercle=(z,y,dia,tot)=>{const c=A('ring40',[0,y,z],{dia,len:Math.PI*dia,...(tot?{tot:1}:{})},{name:nm('Cercle 40')});for(const u of evenU(c,dia>8?8:6)){const q=mk('cm500',[0,0,0],{},{name:nm('Moteur')});hangAt(q,c,u);q.prm.top=motTop(q.p);g.push(q)}const n=Math.round(dia*2/2)*2;for(let i=0;i<n;i++){const o=mk(i%2?'ledbeam150':'pointe',[0,0,0],{},{name:nm(i%2?'Wash cercle':'Beam cercle')});hangAt(o,c,-c.prm.len/2+c.prm.len*(i+.5)/n);g.push(o)}},dia=Math.max(4,Math.min(xl?10:8,Math.floor(Math.min(D-4.4,W-3)/2)*2));
-  if(D>=8.6&&W>=9)cercle(zm,H-(H>7.5?1.5:1),dia);
+  const zm=F-1.4-(D-3.8)*.5,MX=[[['mythos2',5,'Beam milieu'],['x4',4,'Wash milieu'],['blind8',2,'Blinder']],[['sharpyplus',5,'Beam milieu'],['x4bar20',3,'Barre'],['burst1',2,'Strobe']],[[air?'ipointe':'pointe',5,'Beam milieu'],['mistral',3,'Spot milieu'],['atomic',2,'Strobe']],[['lyrebeam',5,'Beam milieu'],['ledbeam150',4,'Wash milieu'],['khamsin',2,'Spot milieu']]],nl=Math.max(0,Math.min(ns>2?2:4,Math.floor((D-3.8)/2.7)-1));for(let i=0;i<nl;i++)pont('Pont milieu '+(i+1),F-1.4-(D-3.8)*(i+1)/(nl+1),MX[i],1);
+  const cercle=(z,y,dia,tot,sv)=>{const c=A('ring40',[0,y,z],{dia,len:Math.PI*dia,...(tot?{tot:1}:{})},{name:nm('Cercle 40')});for(const u of evenU(c,dia>8?8:6)){const q=mk(sv?'mv500':'cm500',[0,0,0],{},{name:nm(sv?'Moteur asservi':'Moteur')});hangAt(q,c,u);q.prm.top=motTop(q.p);g.push(q)}const n=Math.round(dia*2/2)*2;for(let i=0;i<n;i++){const o=mk(i%2?'ledbeam150':'pointe',[0,0,0],{},{name:nm(i%2?'Wash cercle':'Beam cercle')});hangAt(o,c,-c.prm.len/2+c.prm.len*(i+.5)/n);g.push(o)}},dia=Math.max(4,Math.min(xl?10:8,Math.floor(Math.min(D-4.4,W-3)/2)*2));
+  if(D>=8.6&&W>=9)cercle(zm,H-(H>7.5?1.5:1),dia,0,1);
   if(hw>=6.5)for(const z of D>13?[F-3,zm,B+4.6]:D>8?[F-3,B+4.6]:[F-3])two((s,n)=>{const h=Math.min(xl?8:5,m.gridH-3),k=Math.round(h/1.3),t=A(big?'tour40':'tower',[s*(hw-1.2),0,z],{len:h},{name:nm('Tour')});for(let i=0;i<k;i++)A(i%2?'lyrewash':'auraxb',[t.p[0]-s*.36,h*(i+1)/k+.1,z],{zoom:14},{name:nm('Wash tour'),parent:t.id})});
   /* Au sol : beams, projecteurs au pied de l'écran, barres d'estrade, lasers */
   const nf=xl?12:big?8:4;for(let i=0;i<nf;i++){const u=i/(nf-1)*2-1,s=u<0?-1:1;A(air?'ipointe':'megapointe',[s*(pw/2+.55+(Math.abs(u)-1/(nf-1))*Math.max(.4,hw-pw/2-1.5)),0,B+2.05],{floor:1,tilt:-20,zoom:4},{name:nm('Beam sol')})}

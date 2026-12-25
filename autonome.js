@@ -1,7 +1,7 @@
 /* Couche autonome de Plateau 3D : remplace les services de Claude par ceux de l'appareil.
    Projets, versions et salles : IndexedDB. Fichiers : partage du téléphone ou téléchargement. */
 (()=>{
-const EXE=location.hostname==='127.0.0.1',VERSION='2026.12.25.1';
+const EXE=location.hostname==='127.0.0.1',VERSION='2026.12.25.2';
 const open=new Promise((r,j)=>{const q=indexedDB.open('plateau-docs',1);q.onupgradeneeded=()=>q.result.createObjectStore('d');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
 const tx=async(m,f)=>{const d=await open;return new Promise((r,j)=>{const t=d.transaction('d',m),q=f(t.objectStore('d'));t.oncomplete=()=>r(q.result);t.onerror=t.onabort=()=>j(t.error)})};
 const clean=x=>JSON.parse(JSON.stringify(x));
