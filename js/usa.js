@@ -3,7 +3,8 @@ import {CAT} from './data.js';
 import {analyse} from './rigging.js';
 /* Palettes du show : bannière, néon de casino, stade, or, nuit bleue */
 export const USL=[['Bannière',['#e0142f','#1b45ff','#ffffff'],'croise','eventail'],['Las Vegas',['#ff2f6e','#ffb02e','#fff3d6'],'chenille','croise'],['Stade',['#2a6bff','#ffffff','#e0142f'],'eventail','croise'],['Or',['#ffb02e','#ff4a1f','#fff0cf'],'balayage','cercle'],['Nuit bleue',['#1b45ff','#7a2bff','#d9e6ff'],'vague','cercle']];
-export const USV={calme:['etoiles','ondes','ampoules'],moyen:['ampoules','anneaux','grille'],montee:['tunnel','rayons','anneaux'],plein:['banniere','barres','rayons','ampoules','tunnel']};
+/* Le nom de l'artiste revient dans chaque type de partie, avec un effet différent */
+export const USV={calme:['nomlueur','etoiles','ondes'],moyen:['nomampoule','anneaux','grille'],montee:['nomzoom','tunnel','rayons'],plein:['nom','nomneon','barres','rayons']};
 /* Écran géant : du plancher au gril, sur toute la largeur libre. Dans une grande salle, il déborde de la scène jusqu'aux premiers sièges */
 function geant({V,A,F,B,W,xl}){const m=V.v.m,z=B+.45,cw=m.open||xl?m.stageW:Math.min(m.stageW-.6,m.frameW+1.4),cols=Math.floor(cw/.5),top=xl?m.gridH-.6:Math.min(m.gridH-.35,m.frameH+2.6),rows=Math.max(5,Math.floor(top/.5));
   A('bp2',[0,0,z],{cols,rows,por:1},{name:'Écran géant'});if(!xl)return 0;

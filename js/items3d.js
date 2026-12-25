@@ -53,12 +53,12 @@ const coneG=(()=>{const g=new T.CylinderGeometry(1,1,1,48,12,true);g.translate(0
 /* Ampoules de décor : deux circuits alternés, au rythme du show */
 const BULBG=new T.SphereGeometry(.042,10,8),BULB=[0,1].map(()=>new T.MeshBasicMaterial({color:'#ffd9a0',toneMapped:false}));
 export function bulbs(b,on,lv=1){const k=Math.floor(b)%2;BULB.forEach((m,i)=>m.color.set('#ffdca6').multiplyScalar((on?(i===k?1.5:.28):.9)*lv+.04))}
-let ledTex;export const ledCanvas=document.createElement('canvas');ledCanvas.width=512;ledCanvas.height=288;
+let ledTex;export const ledCanvas=document.createElement('canvas');/* Deux fois plus fin sur ordinateur, pour la lisibilité des lettres */const LK2=matchMedia('(pointer:coarse)').matches?1.5:2;ledCanvas.width=512*LK2;ledCanvas.height=288*LK2;
 export const led={k:'ondes',p:null,e:0,v:null,sp:null,dim:1};
 /* Mire de réglage : quadrillage, cercle, barres de couleur et dégradé */
 function mire(g,w,h){g.fillStyle='#101010';g.fillRect(0,0,w,h);g.strokeStyle='#8a8a8a';g.lineWidth=1;g.beginPath();for(let x=0;x<=w;x+=32){g.moveTo(x+.5,0);g.lineTo(x+.5,h)}for(let y=0;y<=h;y+=32){g.moveTo(0,y+.5);g.lineTo(w,y+.5)}g.stroke();['#ffffff','#ffff00','#00ffff','#00ff00','#ff00ff','#ff0000','#0000ff','#000000'].forEach((c,i)=>{g.fillStyle=c;g.fillRect(64+i*48,64,48,64)});for(let i=0;i<16;i++){const v=i*17;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(64+i*24,176,24,40)}g.strokeStyle='#ffffff';g.lineWidth=3;g.beginPath();g.arc(w/2,h/2,136,0,7);g.moveTo(w/2,0);g.lineTo(w/2,h);g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke();g.strokeStyle='#ff3b30';g.strokeRect(2,2,w-4,h-4)}
 export const LEDV={ct:{value:1},sa:{value:1}};
-export function drawLed(t){const g=ledCanvas.getContext('2d'),w=512,h=288,v=led.v,s=led.s||{},re=(s.re??100)/100;LEDV.ct.value=s.mire?1:(s.ct??100)/100;LEDV.sa.value=s.mire?1:(s.sa??100)/100;
+export function drawLed(t){const g=ledCanvas.getContext('2d');g.setTransform(LK2,0,0,LK2,0,0);const w=512,h=288,v=led.v,s=led.s||{},re=(s.re??100)/100;LEDV.ct.value=s.mire?1:(s.ct??100)/100;LEDV.sa.value=s.mire?1:(s.sa??100)/100;
   if(s.off){g.fillStyle='#000';g.fillRect(0,0,w,h);if(ledTex)ledTex.needsUpdate=true;return}
   if(s.mire){mire(g,w,h);if(ledTex)ledTex.needsUpdate=true;return}if(s.fig)return;
   const z=(s.zo??100)/100;if(z!==1||s.mx){if(z<1){g.fillStyle='#000';g.fillRect(0,0,w,h)}g.save();g.translate(w/2,h/2);g.scale(s.mx?-z:z,z);g.translate(-w/2,-h/2);g.beginPath();g.rect(0,0,w,h);g.clip()}
