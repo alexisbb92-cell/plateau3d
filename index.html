@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plateau 3D</title>
+
+<link rel="stylesheet" href="lib/police.css"><link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three/three.module.js","three/addons/":"./lib/three/addons/"}}</script><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icones/192.png"><link rel="apple-touch-icon" href="icones/180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Plateau 3D"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#1e1e1e"><script src="autonome.js"></script></head>
+<body data-s="none">
+<header><h1 title="Plateau 3D"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 3h18v18H3zM7 8h10v6H7zM3 3l4 5M21 3l-4 5M3 21l4-7M21 21l-4-7"/></svg><span>Plateau 3D</span></h1>
+<button id="bVenue" class="ven"><span id="vName"></span></button><input id="pName" aria-label="Nom du projet"><span id="saved" role="status"></span>
+<nav id="modes" aria-label="Étapes de travail"></nav>
+<span class="sp"></span><button id="chk"></button><button id="bFind" aria-label="Rechercher" data-tip="Ctrl K"></button><button id="bMax" aria-label="Vue 3D seule" data-tip="Vue 3D seule"></button><claude-share></claude-share>
+<span hidden><span id="panels"></span><button id="bPlans"></button><button id="bExport"></button></span></header>
+<main>
+<aside id="left"><div class="pane"><nav id="lt" role="tablist" aria-label="Rubriques"></nav><div class="body" id="lb"></div><div id="lf"></div></div></aside>
+<section id="view"><canvas id="c"></canvas><div id="labels"></div>
+ <div class="tools" id="tools" role="toolbar" aria-label="Outils"></div>
+ <div class="views"><div class="seg" id="qv"></div><select id="sView" aria-label="Point de vue"></select><button id="bWalk" data-tip="Marcher dans la salle"></button><button id="bCut" data-tip="Affichage, coupe et qualité d’image" aria-label="Affichage, coupe et qualité d’image"></button></div>
+ <div id="cutbox" class="card" hidden></div><div id="hbox" class="card" hidden></div><div id="heat" class="card" hidden></div><div id="hint" role="status" hidden></div>
+ <div id="ctx" role="toolbar" aria-label="Élément choisi" hidden></div>
+ <div id="walkpad" hidden><button data-w="f">Avancer</button><button data-w="b">Reculer</button><button data-w="x">Quitter</button></div>
+ <aside id="right"><div class="body" id="rb"></div></aside>
+ <div id="load"><b>Ouverture de la salle</b><span>Chargement du moteur 3D…</span></div></section>
+<section id="bottom"><nav class="tabs" id="bt" role="tablist"></nav><div class="body" id="bb"></div></section>
+</main>
+<footer id="stat"></footer>
+<nav id="mob" aria-label="Étapes de travail"></nav>
+<dialog id="dlg"><div class="dh"><h2 id="dt"></h2><button id="dx">Fermer</button></div><div id="db"></div></dialog>
+<input type="file" id="fImp" accept=".dxf,.pdf,.glb,.gltf,.obj,.fbx,.png,.jpg,.jpeg" hidden><input type="file" id="fSnd" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac,.aif,.aiff" hidden><input type="file" id="fVid" accept="video/*" hidden><input type="file" id="fJson" accept=".json" hidden>
+<script type="module" src="js/app.js"></script>
+<script>addEventListener('error',e=>{const l=document.getElementById('load');if(l&&!window.__ok)l.innerHTML='<b>La vue 3D n’a pas pu démarrer</b><span>Rechargez la page. Si le problème persiste, essayez un navigateur récent avec WebGL activé.</span>'})</script>
+</body></html>

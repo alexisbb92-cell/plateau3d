@@ -1,0 +1,35 @@
+// Personnes sur scène, public et fauteuils détaillés. Corps et vêtements : données MakeHuman, CC0.
+import * as T from 'three';
+import {def} from './physique.js';
+import {image,unpack,tex,nor,gain} from './matieres.js';
+export const WHO=[['chanteuse','Chanteuse'],['guitariste','Guitariste'],['musicien','Musicien'],['danseuse','Danseuse'],['presentateur','Présentateur'],['technicien','Technicien']];
+const got={},wait={};let redo=()=>{};export const onPeople=f=>redo=f;
+const matOf=m=>{const o={roughness:m.r,metalness:m.k,envMapIntensity:m.k>.5?.9:.25};if(m.t)o.map=image('mod/'+m.t,{flip:false});else o.color=new T.Color().setRGB(...m.c);if(m.b){o.normalMap=image('mod/'+m.b,{flip:false,srgb:false,fill:'#8080ff'});o.normalScale=new T.Vector2(.8,.8)}if(m.a){o.alphaTest=.42;o.side=T.DoubleSide}const mt=new T.MeshStandardMaterial(o);return def(mt,{LISERE:m.a?'1.8':'1.2',...(m.n==='peau'?{PEAU:1}:{}),...(m.a?{VOILE:'.45'}:{})})};
+/* Rend le modèle s'il est chargé, sinon le demande et prévient quand il arrive */
+export function person(w){if(got[w])return got[w].map(p=>{const o=new T.Mesh(p.g,p.mt);o.castShadow=o.receiveShadow=true;return o});if(!wait[w])wait[w]=import(`../mod/${w}.js`).then(M=>{got[w]=unpack(M.default).map(p=>({g:p.g,mt:matOf(p.m)}));redo(w)}).catch(()=>{});return null}
+/* ---------- Public ---------- */
+let pub=null;export const beatU={value:0},ampU={value:0};
+export const crowdReady=()=>pub?Promise.resolve(pub):import('../mod/foule.js').then(M=>pub=Object.fromEntries(Object.entries(M.default).map(([k,m])=>[k,unpack(m)[0].g])));
+export function crowd(seats,fill,max,clip){const g=new T.Group();g.name='Public';if(!pub||!fill)return g;let s0=77;const rd=()=>(s0=(s0*16807)%2147483647)/2147483647,P=[];
+  for(const s of seats){if(s.hid)continue;const k=s.k||1,w=s.w||.55;for(let i=0;i<k;i++){if(rd()*100>fill)continue;const u=k>1?((i+.5)/k-.5)*w:0,c=Math.cos(s.ry),n=Math.sin(s.ry),b=s.st?(rd()-.5)*.5:0,a=s.st?(rd()-.5)*.3+(k>1?((i%3)-1)*.42:0):0;P.push([s.x+c*(u+b)+n*a,s.y,s.z-n*(u+b)+c*a,s.ry,s.st?1:0])}}
+  const st=P.length>max?P.length/max:1,L=[];for(let i=0;i<P.length;i+=st)L.push(P[Math.floor(i)]);const by={s0:[],s1:[],s2:[],s3:[],a0:[],a1:[],a2:[],a3:[]};for(const p of L){const r=rd();by[p[4]?(r<.4?'s0':r<.58?'s1':r<.8?'s2':'s3'):'a'+Math.floor(r*4)].push(p)}
+  const D=new T.Object3D(),C=new T.Color();for(const k in by){const l=by[k];if(!l.length)continue;const mt=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,envMapIntensity:.15,clippingPlanes:clip});def(mt,{LISERE:'.8'});const up=k[0]==='s';mt.onBeforeCompile=q=>{q.uniforms.uB=beatU;q.uniforms.uA=ampU;q.vertexShader=q.vertexShader.replace('#include <common>',`#include <common>
+uniform float uB,uA;`).replace('#include <color_vertex>',`#include <color_vertex>
+vec4 iO=instanceMatrix[3];float ph=fract(sin(dot(iO.xz,vec2(12.9898,78.233)))*43758.5453),lo=min(color.r,min(color.g,color.b)),hi=max(color.r,max(color.g,color.b));
+if(lo>.35&&hi-lo<.12){float t=fract(ph*7.31);vColor.rgb*=t<.16?vec3(.75):t<.34?vec3(.03,.032,.038):t<.48?vec3(.05,.09,.22):t<.6?vec3(.2,.21,.22):t<.7?vec3(.35,.05,.05):t<.8?vec3(.08,.18,.1):t<.9?vec3(.45,.33,.18):vec3(.42,.25,.05);}`).replace('#include <begin_vertex>',`#include <begin_vertex>
+${up?'transformed.y+=uA*abs(sin(3.14159*(uB+ph*.18)))*(.35+ph);':''}
+if(distance(cameraPosition.xz,iO.xz)<1.7&&abs(cameraPosition.y-iO.y)<2.6)transformed*=0.;`)};mt.customProgramCacheKey=()=>'foule'+up
+    const im=new T.InstancedMesh(pub[k],mt,l.length);l.forEach((p,i)=>{const f=p[4]?0:.42,h=.93+rd()*.12;D.position.set(p[0]-Math.sin(p[3])*f,p[1],p[2]-Math.cos(p[3])*f);D.rotation.set(0,p[3]+Math.PI+(rd()-.5)*.35,0);D.scale.set(h*(.96+rd()*.08),h,h);D.updateMatrix();im.setMatrixAt(i,D.matrix);const v=.72+rd()*.5;im.setColorAt(i,C.setRGB(v*(.94+rd()*.12),v*(.94+rd()*.1),v*(.94+rd()*.12)))});im.receiveShadow=true;im.frustumCulled=false;im.userData.nopick=1;g.add(im)}
+  g.userData.n=L.length;return g}
+/* ---------- Fauteuils de près ---------- */
+let chairs=null;const chairReady=()=>chairs?Promise.resolve(chairs):import('../mod/sieges.js').then(M=>{chairs={};for(const p of unpack(M.default))(chairs[p.n]=chairs[p.n]||[]).push(p);return chairs});
+export async function nearSeats(W,seats,kindOf,pal,max,clip){const C=await chairReady(),G=new T.Group();G.name='Fauteuils de près';const used=[...new Set(seats.filter(s=>!s.st).map(kindOf))],kits={},ims=W.grp['Sièges'].children.filter(o=>o.isInstancedMesh);if(!ims.length||!used.length)return null;const col=pal.seat||'#8c1f2e';
+  for(const k of used){kits[k]=C[k].map(p=>{const f=p.m.n==='tissu',plast=k==='stade',mt=new T.MeshStandardMaterial(f?{color:'#fff',roughness:plast?.42:.95,envMapIntensity:plast?.5:.15,...(plast?{}:{map:tex('tissu'),normalMap:nor('tissu')})}:{color:p.m.n==='bois'?(pal.arm||(pal.wood||'#1b1b1d')):'#17181a',roughness:p.m.n==='bois'?.5:.45,metalness:p.m.n==='metal'?.5:0,envMapIntensity:.4});mt.clippingPlanes=clip;const im=new T.InstancedMesh(p.g,mt,max*(k==='stade'?2:1));im.count=0;im.frustumCulled=false;im.receiveShadow=true;im.userData.fab=f;im.userData.near=1;G.add(im);return im})}
+  const base=ims.map(o=>o.instanceMatrix.array.slice()),D=new T.Object3D(),cc=new T.Color(),hid=new Set();let last=null,on=true;const g0=gain('tissu');
+  const put=(i,show)=>ims.forEach((o,k)=>{const a=o.instanceMatrix.array,b=base[k];if(i<o.count)for(let q=0;q<16;q++)a[i*16+q]=show?b[i*16+q]:q===15?1:0});
+  const upd=(P,force)=>{if(!on){if(hid.size){hid.forEach(i=>put(i,true));hid.clear();ims.forEach(o=>o.instanceMatrix.needsUpdate=true);for(const k in kits)kits[k].forEach(o=>o.count=0);return true}return false}
+    if(!force&&last&&last.distanceToSquared(P)<.36)return false;last=P.clone();const L=[];for(let i=0;i<seats.length;i++){const s=seats[i];if(s.st||s.hid)continue;const d=(s.x-P.x)**2+(s.y+.6-P.y)**2+(s.z-P.z)**2;if(d<196)L.push([d,i])}L.sort((a,b)=>a[0]-b[0]);let room=max;const nw=new Set(),cnt={};const list=[];for(const[,i]of L){const k=seats[i].k||1;if((room-=k)<0)break;nw.add(i);list.push(i)}
+    for(const i of hid)if(!nw.has(i))put(i,true);for(const i of nw)if(!hid.has(i))put(i,false);hid.clear();nw.forEach(i=>hid.add(i));for(const k in kits)cnt[k]=[];
+    for(const i of list){const s=seats[i],kd=kindOf(s),kit=kits[kd],n=s.k||1,w=(s.w||.55)/n,c=Math.cos(s.ry),q=Math.sin(s.ry);ims[0].getColorAt(i,cc);for(let j=0;j<n;j++){const u=n>1||s.w?((j+.5)/n-.5)*(s.w||.55):0,m=cnt[kd].length;D.position.set(s.x+c*u,s.y,s.z-q*u);D.rotation.set(0,s.ry,0);D.scale.set(Math.min(1.12,Math.max(.72,w/.57)),1,1);D.updateMatrix();for(const o of kit){if(m>=o.instanceMatrix.count)continue;o.setMatrixAt(m,D.matrix);if(o.userData.fab)o.setColorAt(m,cc.clone().multiplyScalar(kd==='stade'?1:g0))}cnt[kd].push(i)}}
+    for(const k in kits)for(const o of kits[k]){o.count=Math.min(cnt[k].length,o.instanceMatrix.count);o.userData.idx=cnt[k];o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true;o.boundingSphere=null}ims.forEach(o=>o.instanceMatrix.needsUpdate=true);return true};
+  return{G,upd,set on(v){on=v;last=null},get on(){return on}}}
