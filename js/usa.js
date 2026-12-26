@@ -1,6 +1,7 @@
 // Show à l'américaine : grand escalier, mur LED, colonnes, étoiles, cercle de beams, ponts asservis, tours, diffusion et SFX, à l'échelle de la salle ouverte.
 import {CAT} from './data.js';
 import {analyse} from './rigging.js';
+import {paireRappel,rappelsAir,tourRappel} from './kitson.js';
 /* Palettes du show : bannière, néon de casino, stade, or, nuit bleue */
 export const USL=[['Bannière',['#e0142f','#1b45ff','#ffffff'],'croise','eventail'],['Las Vegas',['#ff2f6e','#ffb02e','#fff3d6'],'chenille','croise'],['Stade',['#2a6bff','#ffffff','#e0142f'],'eventail','croise'],['Or',['#ffb02e','#ff4a1f','#fff0cf'],'balayage','cercle'],['Nuit bleue',['#1b45ff','#7a2bff','#d9e6ff'],'vague','cercle']];
 /* Le nom de l'artiste revient dans chaque type de partie, avec un effet différent */
@@ -12,7 +13,7 @@ function geant({V,A,F,B,W,xl}){const m=V.v.m,z=B+.45,cw=m.open||xl?m.stageW:Math
   const h=cols*.25,T=rows*.5;let n=0;for(let i=0;i<7;i++){const x0=h+i*3,X=[.1,1.5,2.9].map(d=>x0+d);if(x0+3>m.hallW/2-1)break;const Y=[-1,1].flatMap(s=>X.flatMap(x=>[-.4,.4].map(d=>V.sol(s*x,z+d,i?2:V.fy))));if(Y.some(y=>y==null))break;const y=Math.ceil((Math.max(...Y)+.03)/.5)*.5,up=Math.min(T,...[-1,1].flatMap(s=>X.map(x=>y+V.haut(s*x,y,z)-.3))),r=Math.floor((up-y)/.5);if(r<8)break;n++;for(const s of[-1,1])A('bp2',[s*(x0+1.5),y,z],{cols:6,rows:r,por:1},{name:'Écran géant '+(s<0?'jardin ':'cour ')+(i+1)})}
   return n}
 /* Places des totems : réparties dans tout le public, par paires symétriques, à découvert et hors de l'axe de la régie */
-function places(V,n,F,max){const m=V.v.m,g=V.rg,ok=s=>!s.hid&&s.z>F+(m.bowl&&!m.bowl.nw?7:3.5)&&s.z<F+max&&Math.abs(s.x)<max*.8&&!(Math.abs(s.x-g.x)<g.w/2+1.4&&s.z<g.z+g.d/2+1),all=V.seats.filter(ok),R=all.filter(s=>s.x>1.6),L=all.filter(s=>s.x<-1.6),st=Math.max(1,Math.floor(R.length/900)),C=R.filter((s,i)=>i%st===0),P=[],bad=new Set();if(!C.length)return P;
+function places(V,n,F,max,evite=[]){const m=V.v.m,g=V.rg,ok=s=>!s.hid&&!evite.some(e=>Math.abs(e[0]-Math.abs(s.x))<(e[3]||1)+1.1&&Math.abs(e[2]-s.z)<(e[4]||.6)+1.3)&&s.z>F+(m.bowl&&!m.bowl.nw?7:3.5)&&s.z<F+max&&Math.abs(s.x)<max*.8&&!(Math.abs(s.x-g.x)<g.w/2+1.4&&s.z<g.z+g.d/2+1),all=V.seats.filter(ok),R=all.filter(s=>s.x>1.6),L=all.filter(s=>s.x<-1.6),st=Math.max(1,Math.floor(R.length/900)),C=R.filter((s,i)=>i%st===0),P=[],bad=new Set();if(!C.length)return P;
   const av=S=>m.lift>.9&&Math.abs(S.x)<4&&S.z<F+22;let near=C.reduce((a,s)=>{const d=Math.hypot(s.x-m.frameW*.36,s.z-F-7);return!a||d<a.d?{s,d}:a},null)?.s;
   for(let t=0;t<260&&P.length<n;t++){let b=near,bd=-1;near=null;if(!b)for(const s of C){if(bad.has(s)||av(s))continue;let d=Math.min(s.x*1.6,(F+max+6-s.z)*1.5);for(const q of P)d=Math.min(d,Math.hypot(q.x-s.x,q.z-s.z,(q.y-s.y)*.5));if(d>bd){bd=d;b=s}}if(!b||bd>=0&&bd<2.6)break;bad.add(b);
     let k=null,kd=.9;for(const s of L){const d=Math.hypot(s.x+b.x,s.z-b.z);if(d<kd&&Math.abs(s.y-b.y)<.5){kd=d;k=s}}if(!k)continue;const h=Math.min(V.haut(b.x,b.y,b.z),V.haut(k.x,k.y,k.z));if(h<4.6)continue;P.push({x:b.x,y:b.y,z:b.z,h},{x:k.x,y:k.y,z:k.z,h})}return P.slice(0,n)}
@@ -56,8 +57,12 @@ export function americain({V,mk,hangAt,evenU,motTop,base}){
   if(big)for(const u of xl?[.35,.62,.92]:[.8])two(s=>A('laser',[s*u*hw,0,B+2.9],{floor:1,tilt:-35},{name:nm('Laser')}));
   /* Au-dessus du public d'une salle fermée : ponts et second cercle */
   let Hs=99;if(xl&&!air){const n=m.hallBack>80?4:3;for(let i=0;i<n;i++){const z=F+7+i*9;for(const x of[-19,0,19])Hs=Math.min(Hs,H-1.5+V.haut(x,H-1.5,z)-1.4)}Hs=r2(Math.min(Hs,H+2));if(Hs>7){for(let i=0;i<n;i++){const z=F+7+i*9;for(const s of ns>1?[-1,1]:[0])tr(nm('Pont salle'),s*10.6,Hs,z,20,i%2?[['huracan',2,'Spot salle'],['lyrespot',3,'Spot salle'],['blind2',4,'Blinder'],['x4bar10',3,'Barre salle']]:[['perseo',3,'Spot salle'],['spiider',3,'Wash salle'],['blind8',3,'Blinder'],['jdc1',2,'Strobe']],1)}cercle(F+(av?av+2:11.5),Hs-2.2,10,1)}}
+  /* Rappels : en l'air au milieu de la salle, et gros kits au sol sous la même ligne pour garder un seul retard */
+  let nk=0;const uid=()=>'rap'+(nk++)+Math.random().toString(36).slice(2,7),EV=[],pris=[];if(Hs<99)for(let i=0;i<4;i++)pris.push([0,0,F+7+i*9]);
+  const RA=air?{o:[],P:[]}:rappelsAir(V,mk,uid,{evite:pris});g.push(...RA.o);const zr=RA.P[0]?.[2]??F+(Math.min(m.hallBack,F+60)-F)*.5;
+  for(const u of air?[.09,.2]:xl?[.15,.33]:[.3]){let q=null;for(const k of xl?['k8','k6']:V.seats.length>450?['k6','k3']:['k3']){q=paireRappel(V,mk,k,u*m.hallW,zr,uid,EV,xl?'Rappel sol '+(u<.16?'centre':'côté'):'Rappel sol');if(q)break}if(!q)continue;g.push(...q.o);EV.push([q.x,q.y,q.z,air?2.8:q.b.w/2,q.b.d/2]);if(air)two((s,n)=>g.push(...tourRappel(V,mk,hangAt,s*q.x,q.y,q.z,(u<.16?'centre ':'côté ')+n,uid())))}
   /* Totems de lumière dans le public */
-  const N=V.seats.length,nt=xl?(N>14000?16:12):N>1000?8:N>450?6:4,hx=xl?(air?16:Math.min(14,Hs-V.fy-1.6)):N>1000?8:6.5,PT=places(V,nt,F,xl?Math.min(62,m.hallBack-3):m.hallBack-1.5),tk=xl?'tour52':big?'tour40':'tower',tw=CAT[tk].w/2;
+  const N=V.seats.length,nt=xl?(N>14000?16:12):N>1000?8:N>450?6:4,hx=xl?(air?16:Math.min(14,Hs-V.fy-1.6)):N>1000?8:6.5,PT=places(V,nt,F,xl?Math.min(62,m.hallBack-3):m.hallBack-1.5,EV),tk=xl?'tour52':big?'tour40':'tower',tw=CAT[tk].w/2;
   PT.forEach((p,i)=>{const h=r2(Math.max(3.4,Math.min(hx,p.h-1.4))),t=A(tk,[p.x,p.y,p.z],{len:h,tot:1},{name:'Totem '+(i+1)}),q=(k,x,y,z,o,n,ry)=>A(k,[p.x+x,p.y+y,p.z+z],o,{name:nm(n),parent:t.id,ry}),r=Math.floor(h-2.3);
     if(r>0)for(const s of[-1,1])q('g1000',0,h-r-.05,s*(tw+.06),{cols:1,rows:r},'LED totem',s<0?180:0);
     const lv=Math.max(1,Math.min(5,Math.floor((h-2.6)/1.75)));for(let l=0;l<lv;l++)for(const s of[-1,1]){const y=2.75+l*(h-3)/lv;q(xl?(l%2?'x4':'auraxb'):'ledbeam150',s*(tw+.24),y,0,{zoom:16},'Wash totem')}

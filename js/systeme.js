@@ -22,7 +22,7 @@ export function makeSys(X){const{$,esc,opt,I,fr,cl,CAT,sec}=X;let eg='tout';cons
     ${sec('yto','Bilan vidéo',`<dl class="kv"><dt>Surface</dt><dd>${fr(sf,1)} m²</dd><dt>Dalles</dt><dd>${n}</dd><dt>Définition totale</dt><dd>${fr(px/1e6,2)} Mpx${pxM?' + inconnus':''}</dd><dt>Ports réseau, estimation</dt><dd>${Math.ceil(px/650000)}</dd><dt>Consommation maximale</dt><dd>${fr(wp/1000,1)} kW${wM?' + inconnues':''}</dd></dl><p class="note">Ports : 650 000 pixels par sortie Gigabit, valeur courante à 60 Hz. À confirmer avec le processeur loué.</p><div class="acts"><button data-m="pose" data-mt="video">Ajouter ou déplacer des écrans</button></div>`)}</div></div>`}
   /* ---------- Son ---------- */
   const son1=()=>X.S.objs.filter(o=>['array','spk','sub'].includes(CAT[o.k].t));
-  const gOf=o=>{const t=CAT[o.k].t;return t==='array'?(o.p[2]>(X.V.v.m.frameZ||0)+8?'rap':'fac'):t==='sub'?'sub':Math.abs(o.r[1]||0)>90?'ret':o.p[2]>(X.V.v.m.frameZ||0)+6?'rap':'fill'};
+  const gOf=o=>{const t=CAT[o.k].t;return t==='array'?(o.p[2]>(X.V.v.m.frameZ||0)+8?'rap':'fac'):t==='sub'?(o.p[2]>(X.V.v.m.frameZ||0)+8?'rap':'sub'):Math.abs(o.r[1]||0)>90?'ret':o.p[2]>(X.V.v.m.frameZ||0)+6?'rap':'fill'};
   const sg=()=>Object.keys(GN).map(k=>[k,GN[k],son1().filter(o=>gOf(o)===k)]).filter(g=>g[2].length);
   const coupe=o=>{const q=ss(),g=gOf(o);return SV.mute||(SV.solo?SV.solo!==g:q.mu[g])};
   setSys(o=>{if(!X.S?.set?.ss&&!SV.mute&&!SV.solo)return null;const q=ss(),g=gOf(o),eq={};for(const f of EQF)eq[f]=(q.eq.tout?.[f]||0)+(q.eq[g]?.[f]||0);return{mute:!!coupe(o),dB:q.m+(q.lv[g]||0),eq}});
@@ -37,6 +37,7 @@ export function makeSys(X){const{$,esc,opt,I,fr,cl,CAT,sec}=X;let eg='tout';cons
     ${G.some(g=>g[0]!=='fac')?sec('sdl','Retards',G.filter(g=>g[0]!=='fac'&&g[0]!=='ret').map(([k,n])=>R('data-ys','dly.'+k,n,0,200,q.dly[k]||0,' ms',.1)).join('')+`<div class="acts"><button data-sy="s:cale" class="pri">Caler sur la façade</button><button data-sy="s:dl0">Tout à zéro</button></div><p class="note">Calcul par la distance, à 343 m/s. À vérifier au micro de mesure sur place.</p>`):''}
     ${X.banHtml()}${sec('sor','Orientation',`<div class="acts"><button data-sy="s:vise" class="pri">Viser le public avec tout le système</button><button data-m="pose" data-mt="son">Ajouter ou déplacer des enceintes</button></div><dl class="kv"><dt>Masse des enceintes</dt><dd>${fr(kg,0)} kg</dd></dl>`)}
     ${sec('sco','Couverture',X.covHtml())}</div><p class="note">Avec « Écouter comme dans la salle », les niveaux, l’égaliseur, les retards, Couper et Solo s’entendent pendant la musique. Calcul d’après les angles nominaux des enceintes, sans données polaires du fabricant.</p></div>`}
+  const caler=()=>{let n=0;const q=ss();for(const[g]of sg())if(!['fac','ret'].includes(g)){const v=cale(g);if(v!=null){q.dly[g]=v;n++}}return n};
   /* ---------- Commandes ---------- */
   const re=()=>X.bottom(),V=()=>{vsync();X.draw()};
   const paint=o=>{const m=X.mesh(o)?.userData.ledm;if(m)m.color.setScalar(o.prm.off?0:.85*(o.prm.br??100)/100)};
@@ -48,7 +49,7 @@ export function makeSys(X){const{$,esc,opt,I,fr,cl,CAT,sec}=X;let eg='tout';cons
     if(k==='sel'){X.select(son1().filter(o=>gOf(o)===x).map(o=>o.id));return}
     if(k==='mu'){q.mu[x]=q.mu[x]?0:1;X.push(GN[x]+(q.mu[x]?' : coupé':' : rétabli'))}
     if(k==='eq0'){delete q.eq[eg];X.push('Égaliseur à plat')}if(k==='dl0'){q.dly={};X.push('Retards à zéro')}
-    if(k==='cale'){let n=0;for(const[g]of sg())if(!['fac','ret'].includes(g)){const v=cale(g);if(v!=null){q.dly[g]=v;n++}}if(!n){X.hint('Il faut une façade pour caler les retards.');return}X.push('Retards calés sur la façade');X.hint('Retards calés sur la façade')}
+    if(k==='cale'){const n=caler();if(!n){X.hint('Il faut une façade pour caler les retards.');return}X.push('Retards calés sur la façade');X.hint('Retards calés sur la façade')}
     if(k==='vise'){X.vise(son1().filter(o=>CAT[o.k].t!=='sub'&&gOf(o)!=='ret'&&!o.lock));X.hint('Façade et appoints visent le public')}
     X.sound();re()}
   function input(t){const d=t.dataset,v=t.type==='checkbox'?(t.checked?1:0):+t.value,out=t.nextElementSibling?.tagName==='OUTPUT'?t.nextElementSibling:null;
@@ -57,4 +58,4 @@ export function makeSys(X){const{$,esc,opt,I,fr,cl,CAT,sec}=X;let eg='tout';cons
     if(d.yb!=null){const g=vg()[+d.yb];g?.[1].forEach(o=>{o.prm.br=v;paint(o)});if(out)out.textContent=v+' %';X.need();return 1}
     if(d.ys){const q=ss(),[a,b]=d.ys.split('.');if(a==='m')q.m=v;else if(a==='eq')(q.eq[eg]||(q.eq[eg]={}))[b]=v;else q[a][b]=v;if(out)out.textContent=fr(v,a==='dly'?1:0)+(a==='dly'?' ms':' dB');X.sound();return 1}return 0}
   function change(t){const d=t.dataset;if(d.yv||d.yc||d.yb!=null||d.ys){X.push(d.ys?'Réglage du système son':'Réglage du système vidéo');if(d.yc)re();return 1}return 0}
-  return{video,son,cmd,input,change,vsync,dly,reset(){LV.off=LV.mire=LV.fig=0;SV.solo='';if(SV.mute){SV.mute=0;X.muted(false)}},get mute(){return!!SV.mute},GN,gOf}}
+  return{caler,video,son,cmd,input,change,vsync,dly,reset(){LV.off=LV.mire=LV.fig=0;SV.solo='';if(SV.mute){SV.mute=0;X.muted(false)}},get mute(){return!!SV.mute},GN,gOf}}
