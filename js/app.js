@@ -686,12 +686,15 @@ canvas.addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(!f
   else if(fingers.size===1){const k=pc.fov*rad/canvas.clientHeight;look.y+=(n[0]-f[0])*k;look.x=cl(look.x+(n[1]-f[1])*k,-1.4,1.4);pc.rotation.set(look.x,look.y,0,'YXZ');need=true}}
   fingers.set(e.pointerId,n)});
 canvas.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6||tc.dragging||dn[2]){dn=null;return}dn=null;
-  if(mode!=='aim'&&mode!=='mic'&&mode!=='pose'&&mode!=='place'){const t=performance.now(),dbl=tap&&t-tap[2]<380&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])<28;tap=dbl?null:[e.clientX,e.clientY,t];if(dbl&&sitAt(e))return}
+  if(mode!=='aim'&&mode!=='mic'&&mode!=='pose'&&mode!=='place'){const t=performance.now(),dbl=tap&&t-tap[2]<380&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])<28;tap=dbl?null:[e.clientX,e.clientY,t];if(dbl&&e.pointerType==='mouse'&&sitAt(e))return}
   if(walk)return;if(mode==='pose'){poseTile(e);return}if(mode==='place'){placeAt(e);return}
   if(mode==='mic'){const h=pickSurf(e);if(h){const st=h.object===world3.im?V.seats[h.instanceId]:null;probe=st?[st.x,st.y+1.15,st.z]:h.point.toArray().map((v,i)=>i===1?v+1.2:v);pmark.position.set(...probe);pmark.visible=true;heatCard();need=true}return}
   if(mode==='aim'){const h=pickSurf(e);if(h){sel.map(get).filter(o=>CAT[o.k].t==='light').forEach(o=>aimAt(o,h.point));mode='mov';hint('');commit('Visée des projecteurs')}return}
   const h=pickSurf(e);if(stageOn()&&h&&h.object===V.grid.mesh){const k=V.grid.cells[V.grid.cellOf(h.faceIndex)].k;eSel.has(k)?eSel.delete(k):eSel.add(k);if(sel.length)select([]);stageUi();return}let g=h?.object;while(g&&!g.userData.id)g=g.parent;if(!g){const q=trussAt(e,mobile?20:10);if(q)g=meshes[q.t.id]}const m=e.shiftKey||e.ctrlKey||e.metaKey||multi;if(g)select([g.userData.id],m);else if(!m)select([])});
 let multi=false,tap=null;
+/* iPhone : sans cela, la loupe et la sélection apparaissent sur la vue 3D */
+canvas.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();const a=document.activeElement;if(a&&a!==document.body)a.blur()},{passive:false});
+addEventListener('contextmenu',e=>{if(!e.target.closest?.('input,textarea,a'))e.preventDefault()});addEventListener('selectstart',e=>{const q=e.target.nodeType===1?e.target:e.target.parentElement;if(!q?.closest('input,textarea'))e.preventDefault()});
 /* Double clic sur un siège : on s'y assoit, tourné vers la scène */
 function sitAt(e){const h=pickSurf(e);if(!h)return false;let s=null;if(h.object===world3.im)s=V.seats[h.instanceId];else if(['Gradins','Balcons','Sol de salle'].includes(h.object.parent?.name)){let d=1.4;for(const q of V.seats){const k=Math.hypot(q.x-h.point.x,q.y-h.point.y,q.z-h.point.z);if(k<d){d=k;s=q}}}
   if(!s)return false;const from=look&&{p:pc.position.clone(),q:pc.quaternion.clone(),f:pc.fov};mySeat=s;let o=$('#sView option[value=siege]');if(!o){o=new Option('','siege');$('#sView').prepend(o)}o.textContent='Siège choisi, '+s.zone.toLowerCase();setView('siege');
