@@ -14,6 +14,9 @@ func main() {
 		panic(err)
 	}
 	fmt.Println("version", s.version)
-	go s.chercher()
+	if len(os.Args) > 2 {
+		site = os.Args[2]
+	}
+	go s.veiller()
 	panic(http.ListenAndServe(hote, s))
 }

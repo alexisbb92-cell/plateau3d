@@ -30,6 +30,9 @@ var appli []byte
 const port = "47831"
 const hote = "127.0.0.1:" + port
 
+// Les nouvelles versions viennent du site, sans rien à régler
+var site = "https://alexisbb92-cell.github.io/plateau3d/"
+
 type manifeste struct {
 	Version  string            `json:"version"`
 	Fichiers map[string]string `json:"fichiers"`
@@ -40,6 +43,9 @@ type serveur struct {
 	fichiers map[string][]byte
 	version  string
 	etat     string
+	pret     string // version reçue, prête à être installée
+	suite    map[string][]byte
+	cherche  sync.Mutex
 }
 
 func sha(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }
@@ -104,7 +110,7 @@ func lireZip(b []byte) (manifeste, map[string][]byte, error) {
 }
 
 func nouveau(base string) (*serveur, error) {
-	s := &serveur{base: base, etat: "Aucune adresse de mise à jour enregistrée."}
+	s := &serveur{base: base, etat: "Recherche d’une nouvelle version…"}
 	if err := os.MkdirAll(base, 0o755); err != nil {
 		return nil, err
 	}
@@ -123,7 +129,10 @@ func nouveau(base string) (*serveur, error) {
 }
 
 func (s *serveur) adresse() string {
-	b, _ := os.ReadFile(filepath.Join(s.base, "adresse.txt"))
+	b, err := os.ReadFile(filepath.Join(s.base, "adresse.txt"))
+	if err != nil {
+		return site
+	}
 	return strings.TrimSpace(string(b))
 }
 func (s *serveur) dit(t string) {
@@ -150,6 +159,10 @@ func telecharger(c *http.Client, u string, max int64) ([]byte, error) {
 
 // Cherche une version plus récente sur le site, ne télécharge que ce qui a changé, vérifie tout, puis la garde pour la prochaine ouverture.
 func (s *serveur) chercher() {
+	if !s.cherche.TryLock() {
+		return
+	}
+	defer s.cherche.Unlock()
 	a := s.adresse()
 	if a == "" {
 		s.dit("Aucune adresse de mise à jour enregistrée.")
@@ -173,14 +186,17 @@ func (s *serveur) chercher() {
 		return
 	}
 	if d, err := os.ReadFile(filepath.Join(s.base, "maj.zip")); err == nil {
-		if m2, _, err := lireZip(d); err == nil && m2.Version == m.Version {
-			s.dit("Version " + m.Version + " prête. Fermez puis rouvrez l’appli.")
+		if m2, f2, err := lireZip(d); err == nil && m2.Version == m.Version {
+			s.garder(m.Version, f2)
 			return
 		}
 	}
 	s.dit("Téléchargement de la version " + m.Version + "…")
 	ici := map[string][]byte{}
-	for _, d := range s.fichiers {
+	s.mu.Lock()
+	actuels := s.fichiers
+	s.mu.Unlock()
+	for _, d := range actuels {
 		ici[sha(d)] = d
 	}
 	f := map[string][]byte{"version.json": b}
@@ -221,7 +237,32 @@ func (s *serveur) chercher() {
 		s.dit("Impossible d’enregistrer la mise à jour sur ce disque.")
 		return
 	}
-	s.dit("Version " + m.Version + " prête. Fermez puis rouvrez l’appli.")
+	s.garder(m.Version, f)
+}
+
+func (s *serveur) garder(v string, f map[string][]byte) {
+	s.mu.Lock()
+	s.pret, s.suite = v, f
+	s.etat = "Version " + v + " prête. Elle s’installe maintenant, ou à la prochaine ouverture."
+	s.mu.Unlock()
+}
+
+// Une recherche à l'ouverture, puis toutes les deux heures tant que l'appli reste ouverte
+func (s *serveur) veiller() {
+	for {
+		s.chercher()
+		time.Sleep(2 * time.Hour)
+	}
+}
+
+// Passe tout de suite à la version reçue ; la page se recharge ensuite
+func (s *serveur) installer() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.suite != nil {
+		s.fichiers, s.version, s.suite, s.pret = s.suite, s.pret, nil, ""
+		s.etat = "Vous avez la dernière version."
+	}
 }
 
 var types = map[string]string{".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json", ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}
@@ -236,10 +277,10 @@ func (s *serveur) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache")
 	rep := func() {
 		s.mu.Lock()
-		e := s.etat
+		e, v, p := s.etat, s.version, s.pret
 		s.mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"appli": "plateau3d", "version": s.version, "adresse": s.adresse(), "etat": e})
+		json.NewEncoder(w).Encode(map[string]string{"appli": "plateau3d", "version": v, "adresse": s.adresse(), "etat": e, "pret": p})
 	}
 	switch {
 	case r.URL.Path == "/__etat" && r.Method == "GET":
@@ -258,12 +299,21 @@ func (s *serveur) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		os.WriteFile(filepath.Join(s.base, "adresse.txt"), []byte(q.Adresse), 0o644)
 		s.chercher()
 		rep()
+	case r.URL.Path == "/__installer" && r.Method == "POST":
+		if r.Header.Get("X-Plateau") != "1" || r.Header.Get("Origin") != "http://"+hote {
+			http.Error(w, "refusé", http.StatusForbidden)
+			return
+		}
+		s.installer()
+		rep()
 	case r.Method == "GET" || r.Method == "HEAD":
 		p := strings.TrimPrefix(r.URL.Path, "/")
 		if p == "" {
 			p = "index.html"
 		}
+		s.mu.Lock()
 		d, ok := s.fichiers[p]
+		s.mu.Unlock()
 		if !ok {
 			http.NotFound(w, r)
 			return

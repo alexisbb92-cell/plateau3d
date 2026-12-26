@@ -63,7 +63,7 @@ func main() {
 		return
 	}
 	go http.Serve(l, s)
-	go s.chercher()
+	go s.veiller()
 	w := webview2.NewWithOptions(webview2.WebViewOptions{AutoFocus: true, DataPath: filepath.Join(base, "navigateur"),
 		WindowOptions: webview2.WindowOptions{Title: "Plateau 3D", Width: 1440, Height: 900, IconId: 1, Center: true}})
 	if w == nil {
