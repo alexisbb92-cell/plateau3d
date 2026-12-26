@@ -247,11 +247,11 @@ func (s *serveur) garder(v string, f map[string][]byte) {
 	s.mu.Unlock()
 }
 
-// Une recherche à l'ouverture, puis toutes les deux heures tant que l'appli reste ouverte
+// Une recherche à l'ouverture, puis toutes les dix minutes tant que l'appli reste ouverte
 func (s *serveur) veiller() {
 	for {
 		s.chercher()
-		time.Sleep(2 * time.Hour)
+		time.Sleep(10 * time.Minute)
 	}
 }
 
